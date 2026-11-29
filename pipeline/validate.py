@@ -116,10 +116,19 @@ def main() -> int:
     if GT.exists():
         gt = pd.read_csv(GT, comment="#")
         gt = gt.dropna(subset=["lat", "lon", "depth_m"])
+        # skip template rows (add_ground_truth.py marks/strips them); they are not real truth
+        ex = gt.astype(str).apply(lambda c: c.str.contains("example", case=False)).any(axis=1)
+        gt = gt[~ex]
         if len(gt):
             gp = _sample_dem(dem, gt["lon"].to_numpy(), gt["lat"].to_numpy())
-            bias = float(np.nanmean(gp - gt["depth_m"].to_numpy()))
-            log(f"GPS bias (report-only): mean(pred-obs)={bias:+.2f} m over n={len(gt)} points")
+            err = gp - gt["depth_m"].to_numpy()
+            ok = np.isfinite(err)
+            bias = float(np.mean(err[ok])) if ok.any() else float("nan")
+            rmse = float(np.sqrt(np.mean(err[ok] ** 2))) if ok.any() else float("nan")
+            log(f"GPS check (report-only): bias(pred-obs)={bias:+.2f} m, RMSE={rmse:.2f} m, "
+                f"n={int(ok.sum())} scored / {len(gt)} points ({len(gt) - int(ok.sum())} on DEM nodata)")
+        else:
+            log("GPS check: no real ground-truth points yet (add with pipeline/add_ground_truth.py add)")
 
     if not args.quick:
         _coverage_check(dem, aoi, params)
