@@ -6,6 +6,10 @@
   var AOI = [32.62, -27.62, 32.82, -27.32];
   var CENTER = [32.72, -27.47];
   var TILE_MINZOOM = 8, TILE_MAXZOOM = 15;
+  // Bump whenever site/tiles or site/data are regenerated: browsers (and GitHub Pages) cache tiles,
+  // so without a new query string returning visitors keep seeing the previous depth model.
+  var DATA_VERSION = '2026-11-29h';
+  var FLAT_EXAG = 0.001;   // 2D terrain exaggeration (see set3D)
   var USER_SITES_KEY = 'sodwana-user-sites-v1';
   var OFFICIAL_ID = 'official';
 
@@ -50,30 +54,41 @@
     sources: {
       relief: {
         type: 'raster',
-        tiles: ['tiles/relief/{z}/{x}/{y}.png'],
+        tiles: ['tiles/relief/{z}/{x}/{y}.png?v=' + DATA_VERSION],
         tileSize: 256, minzoom: TILE_MINZOOM, maxzoom: TILE_MAXZOOM, bounds: AOI,
         attribution: 'Sodwana Bay Bathymetry | Euan Swart'
       },
       terrain: {
         type: 'raster-dem',
-        tiles: ['tiles/terrain/{z}/{x}/{y}.png'],
+        tiles: ['tiles/terrain/{z}/{x}/{y}.png?v=' + DATA_VERSION],
         tileSize: 256, minzoom: TILE_MINZOOM, maxzoom: TILE_MAXZOOM, bounds: AOI,
         encoding: 'terrarium'
       },
-      contours: { type: 'geojson', data: 'data/contours.geojson' },
-      cgs_geology: { type: 'geojson', data: 'data/cgs_geology.geojson' },
+      land: { type: 'geojson', data: 'data/land.geojson?v=' + DATA_VERSION },
+      contours: { type: 'geojson', data: 'data/contours.geojson?v=' + DATA_VERSION },
+      cgs_geology: { type: 'geojson', data: 'data/cgs_geology.geojson?v=' + DATA_VERSION },
       dive_sites: { type: 'geojson', data: fc([]) },
       icesat2: { type: 'geojson', data: 'data/icesat2_tracks.geojson' },
-      prospects: { type: 'geojson', data: 'data/prospects.geojson' },
-      dive_entries: { type: 'geojson', data: 'data/dive_entries.geojson' },
+      prospects: { type: 'geojson', data: 'data/prospects.geojson?v=' + DATA_VERSION },
+      dive_entries: { type: 'geojson', data: 'data/dive_entries.geojson?v=' + DATA_VERSION },
       user_sites: { type: 'geojson', data: fc([]) },
       measure_src: { type: 'geojson', data: fc([]) },
       route_src: { type: 'geojson', data: fc([]) }
     },
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': '#070d15' } },
+      // land / inland lakes / coastline from the Sentinel-2 land mask, so the coast reads at a glance
+      // instead of land being the same colour as unmapped deep water (colours swap with the theme)
+      { id: 'land-fill', type: 'fill', source: 'land', filter: ['==', ['get', 'class'], 'land'],
+        paint: { 'fill-color': '#1d1f1e', 'fill-antialias': true } },
+      { id: 'lake-fill', type: 'fill', source: 'land', filter: ['==', ['get', 'class'], 'lake'],
+        paint: { 'fill-color': '#0d1a26' } },
       { id: 'relief', type: 'raster', source: 'relief',
         paint: { 'raster-opacity': 1, 'raster-resampling': 'linear' } },
+      { id: 'coastline', type: 'line', source: 'land', filter: ['==', ['get', 'class'], 'land'],
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': '#6f8290', 'line-opacity': 0.55,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.4, 15, 1.1] } },
       { id: 'geology-fill', type: 'fill', source: 'cgs_geology',
         layout: { visibility: 'none' },
         paint: {
@@ -89,7 +104,12 @@
         filter: ['==', ['get', 'confident'], 0],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#93c6d6', 'line-opacity': 0.42, 'line-dasharray': [2, 2.2],
+          'line-color': '#93c6d6', 'line-dasharray': [2, 2.2],
+          // low-confidence isobaths: only the emphasised levels at overview zooms, the rest fade in
+          // from z12 - otherwise the hatched deep band reads as a tangle of dashes
+          'line-opacity': ['interpolate', ['linear'], ['zoom'],
+            11, ['case', ['==', ['get', 'emphasis'], 1], 0.42, 0],
+            13.5, ['case', ['==', ['get', 'emphasis'], 1], 0.45, 0.32]],
           'line-width': ['interpolate', ['linear'], ['zoom'],
             10, ['case', ['==', ['get', 'emphasis'], 1], 1.2, 0.6],
             15, ['case', ['==', ['get', 'emphasis'], 1], 2.4, 1.1]]
@@ -154,6 +174,12 @@
     attributionControl: false, hash: true
   });
   window.__map = map;
+  // MapLibre only listens for WINDOW resizes; if the container changes size on its own (embedding
+  // panes, mobile address-bar collapse, orientation change) the canvas stays at its first size and
+  // the map draws in one corner. Follow the container instead.
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { map.resize(); }).observe(map.getContainer());
+  }
   map.on('error', function (e) { console.warn('map resource issue (non-fatal):', e && e.error && e.error.message); });
 
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
@@ -169,15 +195,13 @@
   function isEffectiveAdmin() { return state.adminMode && !state.previewAsVisitor; }
 
   map.on('load', function () {
-    // exaggeration 0 (not 1) in the default 2D view — see the comment in set3D() for why:
-    // nonzero exaggeration displaces the mesh at nodata/land edges into visible spikes.
-    map.setTerrain({ source: 'terrain', exaggeration: 0 });
+    map.setTerrain({ source: 'terrain', exaggeration: FLAT_EXAG });   // see set3D() for why not 0
     wireLayerToggles();
     wireDepthReadout();
     wireGeologyPopups();
     wireUserSitePopups();
     wireProspectPopups();
-    fetch('data/layer_config.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+    fetch('data/layer_config.json?v=' + DATA_VERSION).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
       .then(function (cfg) {
         state.layerConfig = cfg || {};
         state.adminMode = (function () { try { return sessionStorage.getItem('sb-admin') === '1'; } catch (e) { return false; } })();
@@ -188,9 +212,12 @@
         initMeasure();
         initRoute();
       });
-    map.on('moveend', updateContourLabels);
-    map.on('zoom', refreshSiteLabels);
-    updateContourLabels();
+    // site labels first (their screen boxes are what contour labels must avoid), then contour labels;
+    // moveend also covers zoom / rotate / pitch
+    function relabel() { refreshSiteLabels(); updateContourLabels(); }
+    map.on('moveend', relabel);
+    map.on('resize', relabel);
+    relabel();
   });
 
   function setVis(ids, on) {
@@ -232,15 +259,13 @@
       map.setTerrain({ source: 'terrain', exaggeration: state.exag });
       map.easeTo({ pitch: 62, duration: 700 });
     } else {
-      // exaggeration 0, not 1: nodata/land cells in the terrain tile decode via their
-      // ALPHA channel (see pipeline/06_make_tiles.py's build_terrarium), not a value
-      // sentinel, so a fully-transparent pixel's RGB still decodes to a real (very
-      // negative) elevation. With any nonzero exaggeration that displaces the terrain
-      // mesh even at pitch 0, producing wild spiked/shattered geometry at nodata edges.
-      // Zero exaggeration flattens the mesh completely for the 2D view; it does not
-      // affect queryTerrainElevation() readings since every call here passes
-      // {exaggerated:false} (raw decoded value, independent of this setting).
-      map.setTerrain({ source: 'terrain', exaggeration: 0 });
+      // 2D view: a TINY exaggeration, not 0 and not 1. Not 1: the mesh would tilt at steep edges.
+      // Not 0: MapLibre's queryTerrainElevation() scales by the exaggeration, so at 0 it returns 0
+      // everywhere even with {exaggerated:false} - the depth readout and route profiles showed
+      // "-0.0 m" for every visitor in 2D (found 2026-11-29). The terrain tiles no longer contain
+      // extreme nodata values (pipeline/06 fills nodata from the nearest real depth), so 0.001x
+      // moves the mesh by at most ~0.3 m: invisible, while depth queries stay correct.
+      map.setTerrain({ source: 'terrain', exaggeration: FLAT_EXAG });
       map.easeTo({ pitch: 0, bearing: 0, duration: 700 });
     }
   }
@@ -259,15 +284,61 @@
     });
   }
 
+  // Per-cell 1-sigma grid (site/data/sigma_grid.png, ~30 m, 8-bit: sigma = value * quantum, 255 = no
+  // data). The terrain tiles cannot say "no data" (their gaps are filled so the 3D mesh has no cliffs),
+  // so the readout checks this grid first: no fabricated depth over land, lakes or unmapped water.
+  var SIGMA = null;
+  (function loadSigmaGrid() {
+    fetch('data/sigma_grid.json?v=' + DATA_VERSION).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (meta) {
+        if (!meta) return;
+        var img = new Image();
+        img.onload = function () {
+          var cv = document.createElement('canvas'); cv.width = meta.width; cv.height = meta.height;
+          var cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0);
+          SIGMA = { meta: meta, px: cx.getImageData(0, 0, meta.width, meta.height).data };
+        };
+        img.src = 'data/sigma_grid.png?v=' + DATA_VERSION;
+      }).catch(function () {});
+  })();
+  // undefined = grid not loaded yet, null = no data here, number = 1-sigma in metres
+  function sigmaAt(lngLat) {
+    if (!SIGMA) return undefined;
+    var m = SIGMA.meta;
+    var c = Math.floor((lngLat.lng - m.west) / m.cell_deg), r = Math.floor((m.north - lngLat.lat) / m.cell_deg);
+    if (c < 0 || r < 0 || c >= m.width || r >= m.height) return null;
+    var v = SIGMA.px[(r * m.width + c) * 4];
+    return v === m.nodata ? null : v * m.quantum_m;
+  }
+  window.__sigmaAt = sigmaAt;
+
+  // True depth (m, negative) from the terrain source, or null. MapLibre's queryTerrainElevation()
+  // returns elevation MULTIPLIED by the current terrain exaggeration and has no {exaggerated:false}
+  // option (that is Mapbox GL's API) - so divide it out here, once, for every caller. Before
+  // 2026-11-29 the readout showed 0 in 2D (exaggeration 0) and 1.5x too deep in 3D.
+  function terrainDepthAt(lngLat) {
+    var t = map.getTerrain();
+    if (!t || !t.exaggeration) return null;
+    var q;
+    try { q = map.queryTerrainElevation(lngLat); } catch (e) { return null; }
+    if (q === null || q === undefined || !isFinite(q)) return null;
+    return q / t.exaggeration;
+  }
+  window.__terrainDepthAt = terrainDepthAt;
+
   function wireDepthReadout() {
     var elDepth = byId('ro-depth'), elLL = byId('ro-ll'), pending = null;
     function update(lngLat) {
-      var el = null;
-      try { el = map.queryTerrainElevation(lngLat, { exaggerated: false }); } catch (err) { el = null; }
-      if (el !== null && el !== undefined && isFinite(el) && el < 5 && el > -2500) {
+      var sig = sigmaAt(lngLat), el = terrainDepthAt(lngLat);
+      var ok = el !== null && el !== undefined && isFinite(el) && el < 0 && el > -2500;
+      elDepth.classList.remove('low-conf');
+      if (sig === null || !ok) {
+        elDepth.textContent = 'Depth: no data';
+      } else if (sig === undefined) {
         elDepth.textContent = 'Depth: ' + depthLabel(el);
       } else {
-        elDepth.textContent = 'Depth: ' + MINUS;
+        elDepth.textContent = 'Depth: ' + depthLabel(el) + ' ±' + sig.toFixed(1);
+        if (sig > SIGMA.meta.reduced_confidence_m) elDepth.classList.add('low-conf');
       }
       elLL.textContent = fmtLL(lngLat.lng, lngLat.lat);
     }
@@ -369,17 +440,23 @@
     siteMarkers.forEach(function (m) { m.remove(); });
     siteMarkers = [];
     (officialForDisplay().features || []).forEach(function (f) {
+      var name = String(f.properties.name || '').trim();
+      // "UNNAMED" is a placeholder, not a name: keep the dot, drop the label
+      if (!name || /^unnamed$/i.test(name)) return;
       var el = document.createElement('div');
       el.className = 'dlbl site';
-      el.textContent = f.properties.name;
+      el.textContent = name;
       var m = new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, 7] })
         .setLngLat(f.geometry.coordinates).addTo(map);
+      // label priority for decluttering: verified first, then most-dived
+      m._prio = (f.properties.verified === false ? 0 : 1000) + (Number(f.properties.n_dives) || 0);
       siteMarkers.push(m);
     });
+    siteMarkers.sort(function (a, b) { return b._prio - a._prio; });
     refreshSiteLabels();
   }
   function buildDiveLabels() {
-    fetch('data/dive_sites.geojson').then(function (r) { return r.json(); }).then(function (loaded) {
+    fetch('data/dive_sites.geojson?v=' + DATA_VERSION).then(function (r) { return r.json(); }).then(function (loaded) {
       officialFC = loaded;
       wireDiveSitePopups();
       applyOfficialSites();
@@ -387,7 +464,30 @@
   }
   function refreshSiteLabels() {
     var show = state.sites && map.getZoom() >= 11;
-    siteMarkers.forEach(function (m) { m.getElement().style.display = show ? '' : 'none'; });
+    // DOM-marker labels have no collision handling of their own, so declutter greedily in screen
+    // space: higher-priority labels claim their box first; any label that would overlap a placed
+    // one (or repeat the same name nearby) is hidden until you zoom in far enough to separate them.
+    var placed = [], pad = 3, named = {};
+    window.__siteLabelBoxes = placed;   // contour labels avoid these
+    siteMarkers.forEach(function (m) {
+      var el = m.getElement();
+      if (!show) { el.style.display = 'none'; return; }
+      el.style.display = '';
+      var pt = map.project(m.getLngLat());
+      // several logged sites share a name ("Mellow Yellow" x3): label the name once per ~220 px
+      var nm = el.textContent.toLowerCase();
+      if ((named[nm] || []).some(function (q) { return Math.abs(q.x - pt.x) < 220 && Math.abs(q.y - pt.y) < 220; })) {
+        el.style.display = 'none'; return;
+      }
+      var w = el.offsetWidth || 60, h = el.offsetHeight || 14;
+      var box = { x0: pt.x - w / 2 - pad, x1: pt.x + w / 2 + pad, y0: pt.y + 7 - pad, y1: pt.y + 7 + h + pad };
+      var clash = placed.some(function (b) {
+        return box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0;
+      });
+      if (clash) { el.style.display = 'none'; return; }
+      placed.push(box);
+      (named[nm] = named[nm] || []).push(pt);
+    });
   }
 
   var contourMarkers = [];
@@ -398,7 +498,7 @@
     var feats;
     try { feats = map.queryRenderedFeatures({ layers: ['contour-emphasis', 'contour-waiver'] }); }
     catch (e) { return; }
-    var seen = {}, count = 0;
+    var seen = {}, count = 0, placedC = [], sameDepth = {};
     for (var i = 0; i < feats.length && count < 60; i++) {
       var f = feats[i], p = f.properties;
       if (p.emphasis != 1) continue;
@@ -408,6 +508,15 @@
       var c = line[Math.floor(line.length / 2)];
       var key = Math.round(p.depth) + '@' + c[0].toFixed(3) + ',' + c[1].toFixed(3);
       if (seen[key]) continue; seen[key] = 1;
+      // declutter: skip a label that would overlap another depth label or a site name, or that
+      // repeats the same depth within ~260 px (a canyon wall otherwise reads "-100 m" ten times)
+      var sp = map.project({ lng: c[0], lat: c[1] });
+      var bx = { x0: sp.x - 26, x1: sp.x + 26, y0: sp.y - 9, y1: sp.y + 9 };
+      var hit = function (b) { return bx.x0 < b.x1 && bx.x1 > b.x0 && bx.y0 < b.y1 && bx.y1 > b.y0; };
+      if (placedC.some(hit) || (window.__siteLabelBoxes || []).some(hit)) continue;
+      var dk = Math.round(p.depth);
+      if ((sameDepth[dk] || []).some(function (q) { return Math.hypot(q.x - sp.x, q.y - sp.y) < 260; })) continue;
+      placedC.push(bx); (sameDepth[dk] = sameDepth[dk] || []).push(sp);
       var el = document.createElement('div');
       el.className = 'dlbl depth' + (p.confident == 0 ? ' dim' : '');
       el.textContent = MINUS + Math.round(Math.abs(p.depth)) + ' m';
@@ -1330,9 +1439,25 @@
   }
 
   var THEME_KEY = 'sodwana-theme';
+  // map colours that are not raster tiles follow the theme too
+  var MAP_THEME = {
+    dark:  { bg: '#070d15', land: '#1d1f1e', lake: '#0d1a26', coast: '#6f8290' },
+    light: { bg: '#c9d8e2', land: '#ece7dc', lake: '#a9c3d3', coast: '#8a969e' }
+  };
+  function applyMapTheme(t) {
+    var c = MAP_THEME[t] || MAP_THEME.dark;
+    if (!map.getLayer('bg')) return;
+    map.setPaintProperty('bg', 'background-color', c.bg);
+    map.setPaintProperty('land-fill', 'fill-color', c.land);
+    map.setPaintProperty('lake-fill', 'fill-color', c.lake);
+    map.setPaintProperty('coastline', 'line-color', c.coast);
+  }
   function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
     try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    // style layers exist from the first 'styledata' on; isStyleLoaded() stays false while GeoJSON is
+    // still parsing, and 'load' may already have fired - so test for the layer, not the load state
+    if (map.getLayer && map.getLayer('bg')) applyMapTheme(t); else map.once('styledata', function () { applyMapTheme(t); });
   }
   (function initTheme() {
     var saved = null;

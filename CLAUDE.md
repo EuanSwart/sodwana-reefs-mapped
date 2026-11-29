@@ -475,3 +475,115 @@ Interrupt him only for: his GPS points CSV, GEE auth (if used), GitHub repo/Page
   of the decoded tile data (Python/PIL/numpy), not a live screenshot — treat that as a real but
   lower-confidence verification tier than the usual screenshot workflow, and re-screenshot once the
   preview tab is confirmed visible again in a future session.
+- [session 2026-07-25T17:29Z] review pipeline output; append real discoveries here.
+- [session 2026-08-02T16:08Z] review pipeline output; append real discoveries here.
+- [session 2026-08-03T18:50Z] review pipeline output; append real discoveries here.
+- [session 2026-08-03T19:16Z] review pipeline output; append real discoveries here.
+- [session 2026-08-03T19:20Z] review pipeline output; append real discoveries here.
+- [session 2026-08-04T08:49Z] review pipeline output; append real discoveries here.
+- [session 2026-08-04T15:32Z] review pipeline output; append real discoveries here.
+- [session 2026-08-26T07:15Z] Euan asked whether ATL24 ICESat-2 data could be aggregated over many time
+  periods for a large-scale high-precision lidar dataset, or whether this was already done.
+  Checked live: **yes, already done** — pipeline/02_fetch_atl24.py calls SlideRule atl24x with no
+  date filter, which returns the FULL archive over the AOI polygon each run. Current
+  data/raw/atl24_points.parquet = 7,447 seafloor photons, 76 rgt-cycle-spot tracks, spanning
+  2018-11-26 to 2024-10-29 (26 distinct overpass dates, ICESat-2 launch to ~2 years ago), split
+  70/30 by whole track (never random). This IS the multi-period aggregate lidar layer and is
+  already the top-priority tier in the Fusion1 inverse-variance blend. Clarified for Euan: ATL24
+  (lidar) is NOT the SDB layer that had false-depth problems — SDB is the Sentinel-2 optical model
+  (XGBoost), which is the one that hits the documented optical wall past ~15-18 m; ATL24 itself
+  validates clean (0-15m RMSE 1.35-1.51m). Real gap: local fetch was last run 2026-07-08 and stops
+  at 2024-10-29, so ~2 more years of repeat-cycle overpasses likely exist now (Aug 2026) and were
+  never pulled — a real, actionable refresh ([pipeline] SlideRule atl24x over AOI polygon (server endpoint, keyless)
+[pipeline] SlideRule unavailable (No module named 'sliderule'); use earthaccess fallback (free Earthdata login).
+[pipeline] No data fetched (dry-run or service down). Outputs not written.). Could
+  NOT execute this session: slideruleearth.io, n5eil01u.ecs.nsidc.org, and
+  urs.earthdata.nasa.gov all returned connection failures (curl exit 56 / http_code 000) from BOTH
+  the local device shell and the cloud container, while github.com/pypi.org worked fine in the same
+  test batch — the same domain-specific "blocked-by-allowlist" pattern already documented for
+  SAEON/NCEI (2026-07-10 entries), which has flipped between sessions before, so worth retrying
+  later rather than assuming it is permanently blocked. Also flagged, not yet tried: ATL24
+  confidence filter is currently the flat "medium" (0.6) threshold — a RANSAC-style outlier filter
+  (already proven on the SDB tier, see 2026-07-10 Bathymetrix-AI entry) has not been tried on ATL24
+  itself and could recover more legitimate low-confidence photons without adding noise. Standing
+  honesty limit restated for Euan: even a maximally aggregated ATL24 pull is still along-track
+  lines, not continuous coverage — cross-track interpolation between tracks was already tested and
+  explicitly rejected (fabricates reef between tracks, worsens RMSE, see 2026-07-08 fusion entry);
+  gaps between tracks are filled by Garmin/CGS/SDB, not synthesized lidar.
+
+- [2026-08-27] R/Quarto notebook `notebooks/dewet_vs_cgs_comparison.qmd` added: displays the de Wet
+  & Compton grid over the AOI raw, then interpolated, then side-by-side vs CGS. Real findings:
+  (a) The file Euan supplied as a `.grd` is NOT the R raster package's native `.grd/.gri` pair and
+  NOT a binary grid - it is a plain-text **ESRI ASCII grid (AAIGrid)**: 6 header lines then one line
+  of 8001 whitespace-separated values per grid row, 8001x4668 cells @0.0029998 deg, lon 11.9985->36.0,
+  lat -38.0015->-23.9985, nodata 1.70141E+038, no .prj (EPSG:4326 implied). 856 MB of text.
+  (b) **`terra::rast()` opens it fine but `crop()` to the AOI SEGFAULTS R** (exit 139) - GDAL's
+  AAIGrid driver does not survive a windowed read at this size. Workaround that works and is now in
+  the notebook: open a file connection, parse the header, compute the needed row/col range, skip the
+  rows above the AOI, `readLines()` only the ~101 rows the AOI needs, and `scan(text=L, n=col_last)`
+  each (scan stops early). Segfault -> ~2 s read. Never touches the ~630 MB below the AOI.
+  (c) AOI window = 101x67 = 6,767 cells, 4,137 with data (~61%; rest is land/nodata), range
+  -808.9..0 m, all negative (convention asserted in the notebook). Cell is 334 m N-S but 296 m E-W
+  at this latitude - the "~333 m" shorthand is the N-S figure.
+  (d) `as.data.frame(r, xy=TRUE)` on a raster with NO values yet returns a stray 3rd column
+  (`lyr.1`), so `names(d) <- c("lon","lat")` silently leaves a nameless column and dplyr then dies
+  with "Can't transform a data frame with missing names". Use `crds(r, na.rm=FALSE)` to build a
+  prediction grid instead.
+  (e) `terra::distance(grid, points)` with 29k points x 60k cells did not finish in 300 s;
+  rasterize-then-distance took 57 s; **`FNN::get.knnx` on UTM-36S coords took 0.06 s** - use that
+  for nearest-source-point distance masks.
+  (f) Numbers (de Wet vs CGS, both IDW'd to the same ~100 m grid, so method-matched): inside the CGS
+  convex hull RMSE 34.84 m / r 0.882; within 250 m of a real CGS point RMSE 11.60 m / bias -4.95 m /
+  r 0.956; excluding CGS's -95 m floor RMSE 6.63 m / r 0.977. So de Wet gets the SHAPE of the shelf
+  right but sits systematically DEEPER than CGS, and the disagreement is concentrated along the
+  offshore shelf break - consistent with 333 m cells averaging reef and canyon together. This
+  CORROBORATES, on a second independent source, the earlier ATL24-holdout rejection (48.35/334.76 m);
+  de Wet stays un-integrated, and the notebook says so explicitly.
+  (g) Gotcha for future sessions: the Bash tool's heredoc collapses one level of backslash
+  escaping, so a doubled-backslash escape written into a heredoc arrives in the file as a single
+  backslash. Practical effects hit twice this session: an R regex written as double-backslash-s
+  landed as single-backslash-s and R refused to parse it, and a Python match string containing a
+  doubled-backslash-n silently failed to match R source containing a literal backslash-n. Avoid
+  backslashes entirely in heredoc-written code (use `scan()` instead of regex splitting; match on
+  substrings that contain no backslash), or write the file with the Write tool to the scratchpad
+  and `cp` it in, per the 2026-07-25 entry.
+- [session 2026-08-27T12:35Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T13:56Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T13:59Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T14:02Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T14:12Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T14:13Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T14:15Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T14:35Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T15:00Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T16:10Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T16:23Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T16:31Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T16:54Z] review pipeline output; append real discoveries here.
+- [session 2026-11-29T17:05Z] review pipeline output; append real discoveries here.
+- [2026-11-29] **Site depth readout was wrong for every visitor since 2026-07-25.** MapLibre 5.6's
+  `queryTerrainElevation()` returns elevation MULTIPLIED by the terrain exaggeration and has NO
+  `{exaggerated:false}` option (that is Mapbox GL's API). With the 2D exaggeration set to 0 it returned 0
+  everywhere ("-0.0 m"); in 3D (x1.5) depths were 1.5x too deep. Fix: `terrainDepthAt()` in app.js divides
+  by `map.getTerrain().exaggeration`; 2D uses `FLAT_EXAG = 0.001` (never 0). route.js uses the same helper.
+- [2026-11-29] **The terrain "spike" bug was never really fixed by alpha tricks:** browsers discard the RGB
+  of alpha=0 pixels when decoding PNGs (premultiplied alpha), so transparent nodata always decoded to
+  -32768 m. Terrain tiles are now FULLY OPAQUE (sibling 06_make_tiles.py) and "no data" reaches the site
+  via `site/data/sigma_grid.png` (+ .json): 8-bit per-cell 1-sigma, 255 = nodata. The readout shows
+  "-18.4 m +/-2.1" or "no data" and flags sigma > 2.5 m as low confidence.
+- [2026-11-29] Site fixes: ResizeObserver on the map container (canvas stuck at first size = map drawn in
+  one corner); greedy label decluttering for site names (one label per name per ~220 px, "UNNAMED" dropped)
+  and contour labels (avoid site labels, no repeat depth within 260 px); land / lake / coastline layers from
+  `site/data/land.geojson` (Sentinel-2 mask, theme-aware colours); `DATA_VERSION` query string on every tile
+  and data URL plus `?v=` on app.js/route.js/style.css - BUMP IT whenever tiles/data change or returning
+  visitors keep the old depth model. Empty in-bounds tiles are now written, so the site logs 0 404s.
+- [2026-11-29] Hatch is drawn per TILE in tile-pixel space (sibling 06), not baked at 10 m DEM-cell size -
+  that rendered as blurry "smudges" at z15. Depth model now = sibling repo's cgs_trend DEM (branch
+  feature/honest-validator-cgs-fusion): 0-15 m 1.17 m PASS (screen-dependent; unscreened 1.63, independent
+  1.55, CI [0.84,1.71]); lakes no longer drawn as seafloor; cells with sigma > 25 m are NODATA.
+- [2026-11-29] Verification tooling: the in-app Browser pane throttles requestAnimationFrame when HIDDEN, and
+  MapLibre loads an object style inside rAF - so the map silently never loads there. Use headless Playwright
+  (installed, chromium + `--use-angle=swiftshader`) for screenshots; harness lives in the session scratchpad
+  (shoot.py pattern: wait for `__map.loaded() && getTerrain() && areTilesLoaded()`, collect console errors,
+  failed requests, readout checks). Before/after shots: reports/screenshots/2026-11-29_{before,after}/ (not committed).
+

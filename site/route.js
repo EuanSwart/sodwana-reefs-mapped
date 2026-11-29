@@ -1,7 +1,7 @@
 /* Sodwana Bay Reef Map — Plan Route logic. Author: Euan Swart.
  * Plain script (not a module) exposing window.SodwanaRoute, matching app.js's IIFE style.
  * Depth convention: seafloor depths are NEGATIVE metres. Never flip the sign.
- * Depth sampling uses map.queryTerrainElevation against the 'terrain' raster-dem source —
+ * Depth sampling uses window.__terrainDepthAt (app.js: queryTerrainElevation / exaggeration) —
  * same API app.js's own depth-readout pill already relies on in production. */
 (function () {
   'use strict';
@@ -106,8 +106,11 @@
     for (var i = 0; i < positions.length; i++) {
       var pos = positions[i], depthM = null;
       try {
-        var el = map.queryTerrainElevation({ lng: pos.lon, lat: pos.lat }, { exaggerated: false });
-        if (validDepth(el)) depthM = el;
+        // true depth (exaggeration divided out) and 'no data' where the honest sigma grid has none
+        var ll = { lng: pos.lon, lat: pos.lat };
+        var el = window.__terrainDepthAt ? window.__terrainDepthAt(ll) : null;
+        var sg = window.__sigmaAt ? window.__sigmaAt(ll) : undefined;
+        if (sg !== null && validDepth(el)) depthM = el;
       } catch (e) { depthM = null; }
       samples.push({ dM: pos.dM, lon: pos.lon, lat: pos.lat, depthM: depthM, band: bandForDepth(depthM) });
     }
