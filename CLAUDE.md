@@ -16,7 +16,8 @@ You are building a high-resolution interactive seafloor map of Sodwana Bay (Red 
 ```bash
 source .venv/bin/activate                     # always work inside the venv
 python pipeline/validate.py --quick           # fast RMSE check (run after any model/fusion change)
-python pipeline/validate.py                   # full gates — must pass before any git push
+python pipeline/validate.py                   # full gates + coverage + accuracy report
+python pipeline/validate.py --push-gate       # deploy gate run by the push hook (see Gotchas 2026-11-30)
 python -m http.server -d site 8080            # local preview (raster-dem won't load from file://)
 python pipeline/07_make_tiles.py --dry-run    # check tile counts/size before committing tiles
 ```
@@ -613,3 +614,15 @@ Interrupt him only for: his GPS points CSV, GEE auth (if used), GitHub repo/Page
   via app.js's map.on('error') -> console.warn). A screenshot harness that only collects
   console errors misses it - also collect warnings containing "map resource issue".
 - [session 2026-11-30T07:04Z] review pipeline output; append real discoveries here.
+- [session 2026-11-30T07:07Z] review pipeline output; append real discoveries here.
+- [session 2026-11-30T07:09Z] review pipeline output; append real discoveries here.
+- [2026-11-30] **Push gate changed (Euan's decision).** The push hook used to require FULL
+  `validate.py` to pass, which has been impossible since July because the 15-25 m gate is the
+  documented optical wall, so nothing could be pushed through the hook. It now runs
+  `validate.py --push-gate`: 0-15 m gate must PASS, positive-over-water pixels must be 0 (that was
+  only logged before, now it blocks), and 15-25 m blocks only if it REGRESSES past
+  `gates.push.rmse_15_25m_regression_max` (4.5 m = 4.14 m baseline + margin). The accuracy gates
+  themselves are unchanged (2.5 m cap, still reported FAIL); do not raise the ceiling to make a
+  regression pass. If a real improvement lands, tighten the ceiling to the new baseline.
+  `_write_report` now writes LF so re-running validate on Windows no longer dirties
+  `reports/accuracy_report.md`.

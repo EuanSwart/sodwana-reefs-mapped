@@ -1,5 +1,5 @@
 {
-  "$comment": "Sodwana bathymetry project hooks. Intent: (a) instant syntax/JSON gate on every pipeline or geojson edit; (b) auto-run quick validation whenever model/fusion scripts run; (c) BLOCK git push unless full validation + site smoke test pass (the deployment gate). Hook input arrives as JSON on stdin (tool_input.file_path / tool_input.command).",
+  "$comment": "Sodwana bathymetry project hooks. Intent: (a) instant syntax/JSON gate on every pipeline or geojson edit; (b) auto-run quick validation whenever model/fusion scripts run; (c) BLOCK git push unless validate.py --push-gate (0-15 m gate passes, 15-25 m does not regress past its documented optical-wall ceiling, no positive depths over water) + site smoke test pass (the deployment gate). Hook input arrives as JSON on stdin (tool_input.file_path / tool_input.command).",
   "hooks": {
     "PostToolUse": [
       {
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "c=$(jq -r '.tool_input.command // empty'); if echo \"$c\" | grep -q 'git push'; then python pipeline/validate.py && python pipeline/smoke_site.py || { echo 'PUSH BLOCKED: validation or site smoke test failed' >&2; exit 2; }; fi"
+            "command": "c=$(jq -r '.tool_input.command // empty'); if echo \"$c\" | grep -q 'git push'; then python pipeline/validate.py --push-gate && python pipeline/smoke_site.py || { echo 'PUSH BLOCKED: validation or site smoke test failed' >&2; exit 2; }; fi"
           }
         ]
       }

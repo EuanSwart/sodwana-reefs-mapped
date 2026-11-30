@@ -24,6 +24,11 @@ gates:
   depth_bands_m: [0, 5, 10, 15, 20, 25, 30]   # band edges for per-band RMSE/MAE
   max_iterations: 6       # SDB accuracy loop cap
   bias_report_only: true  # Euan's GPS points = validation only, reported not gated/trained
+  # Deploy gate (validate.py --push-gate, run by the git-push hook). The 15-25 m gate above is
+  # NOT lowered and is still reported FAIL; this ceiling only stops a push if that band gets
+  # WORSE than the documented optical-wall baseline (4.14 m since 2026-07-10, RANSAC filter).
+  push:
+    rmse_15_25m_regression_max: 4.5   # baseline 4.14 m + ~0.35 m run-to-run margin
 
 # ---- SDB model (script 04) ----
 sdb:

@@ -10,9 +10,19 @@ Gates (from params.gates):
   * RMSE 15-25 m depths <= rmse_15_25m_max
   * fused DEM: no positive depths over water; no nodata holes in AOI (full run only)
 
+Push gate (--push-gate, used by the git-push hook in .claude/settings.json):
+  The accuracy gates above are NOT lowered and are still reported PASS/FAIL. The push gate only
+  decides what blocks a deploy:
+  * 0-15 m gate must PASS (hard)
+  * 15-25 m: the documented optical wall (CLAUDE.md, reports/accuracy_loop.md) is a known FAIL;
+    a push is blocked only if it REGRESSES past params.gates.push.rmse_15_25m_regression_max
+  * positive-over-water pixels must be 0 (hard)
+  Does not rewrite reports/accuracy_report.md.
+
 Usage:
-  python pipeline/validate.py --quick    # RMSE vs holdout only (fast)
-  python pipeline/validate.py            # full gates + coverage + writes reports/accuracy_report.md
+  python pipeline/validate.py --quick       # RMSE vs holdout only (fast)
+  python pipeline/validate.py               # full gates + coverage + writes reports/accuracy_report.md
+  python pipeline/validate.py --push-gate   # deploy gate (see above); exit 1 blocks git push
 """
 from __future__ import annotations
 
@@ -61,6 +71,10 @@ def _band_metrics(pred, obs, bands):
 def main() -> int:
     ap = base_arg_parser(__doc__)
     ap.add_argument("--quick", action="store_true", help="RMSE vs holdout only; skip coverage/report")
+    ap.add_argument("--push-gate", action="store_true",
+                    help="deploy gate: 0-15 m must pass, 15-25 m must not regress past "
+                         "gates.push.rmse_15_25m_regression_max, no positive depths over water; "
+                         "accuracy gates themselves are unchanged and still reported")
     args = ap.parse_args()
     aoi = load_aoi(args.aoi)
     params = load_params(args.params)
@@ -130,6 +144,9 @@ def main() -> int:
         else:
             log("GPS check: no real ground-truth points yet (add with pipeline/add_ground_truth.py add)")
 
+    if args.push_gate:
+        return _push_gate(dem, aoi, params, r_shallow, r_mid)
+
     if not args.quick:
         _coverage_check(dem, aoi, params)
         _write_report(dem, rows, r_shallow, r_mid, gates)
@@ -141,7 +158,33 @@ def main() -> int:
     return 0
 
 
+def _push_gate(dem, aoi, params, r_shallow: float, r_mid: float) -> int:
+    """Deploy gate (DEM in EPSG:4326). Returns 0 to allow a push, 1 to block it."""
+    import numpy as np
+
+    gates = params["gates"]
+    ceiling = float(gates.get("push", {}).get("rmse_15_25m_regression_max", gates["rmse_15_25m_max"]))
+    blockers = []
+    if np.isfinite(r_shallow) and r_shallow > gates["rmse_0_15m_max"]:
+        blockers.append(f"0-15 m RMSE {r_shallow:.2f} > {gates['rmse_0_15m_max']} (hard gate)")
+    if np.isfinite(r_mid) and r_mid > ceiling:
+        blockers.append(f"15-25 m RMSE {r_mid:.2f} regressed past documented ceiling {ceiling}")
+    elif np.isfinite(r_mid) and r_mid > gates["rmse_15_25m_max"]:
+        log(f"PUSH GATE: 15-25 m still FAILS its {gates['rmse_15_25m_max']} m gate ({r_mid:.2f} m) - "
+            f"documented optical wall, not a regression (ceiling {ceiling}); not blocking")
+    _holes, pos = _coverage_check(dem, aoi, params)
+    if pos:
+        blockers.append(f"{pos} positive-depth pixels over water (must be 0)")
+    if blockers:
+        for b in blockers:
+            log(f"PUSH GATE BLOCKED: {b}")
+        return 1
+    log("PUSH GATE: OK")
+    return 0
+
+
 def _coverage_check(dem, aoi, params):
+    """Count nodata and positive-over-water pixels in the DEM (EPSG:4326); returns (holes, pos)."""
     import numpy as np
     import rasterio
 
@@ -151,6 +194,7 @@ def _coverage_check(dem, aoi, params):
     holes = int(np.sum((a == nod)) if nod is not None else 0)
     pos = int(np.sum((a != nod) & (a > params["depth"]["land_mask_min_m"]))) if nod is not None else 0
     log(f"coverage: nodata_px={holes}  positive-over-water_px={pos} (must be 0)")
+    return holes, pos
 
 
 def _write_report(dem, rows, r_shallow, r_mid, gates):
@@ -163,7 +207,8 @@ def _write_report(dem, rows, r_shallow, r_mid, gates):
               f"- 15–25 m: RMSE {r_mid:.2f} m (cap {gates['rmse_15_25m_max']})", "",
               "_Euan's GPS points are validation only and never trained on. "
               "Where data is absent, values read N/A rather than being interpolated._"]
-    (REPORTS / "accuracy_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with (REPORTS / "accuracy_report.md").open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(lines) + "\n")
     log("wrote reports/accuracy_report.md")
 
 
