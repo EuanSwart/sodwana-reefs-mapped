@@ -30,6 +30,15 @@ sdb:
   train_holdout_split: 0.30   # 30% of ATL24 held out, split BY TRACK (never random)
   split_seed: 42
   atl24_confidence_min: "medium"
+  # 2026-07-10: ported from Bathymetrix-AI (github.com/Nasef2017/Bathymetrix-AI). RANSAC-filters
+  # TRAIN photons on the Stumpf log-ratio before XGBoost ever sees them (drops ~8% as outliers).
+  # Tested end-to-end (pipeline/04 -> 05 -> validate.py) vs the untouched holdout: 15-25m RMSE
+  # 4.90 -> 4.14 m, a genuine ~15% reduction -- still FAILS the 2.5m gate, kept as a partial win,
+  # not a pass. 0-15m RMSE moved 1.37 -> 1.45 m -- still PASSES (cap 1.5) but with a thinner
+  # margin. Kept enabled: real, reproducible improvement on the failing band, no gate broken.
+  # See reports/accuracy_loop.md iteration 2 for full detail and the k-NN residual-stacking idea
+  # that was tested alongside this and rejected (did not help, slightly hurt 0-15m at low k).
+  ransac_filter_enabled: true
   # spectral-only: x,y let XGBoost memorise train-track locations (spatial leakage) -> dropped
   features: ["ln_B1", "ln_B2", "ln_B3", "ln_B4", "B8", "ratio_B2_B3", "ratio_B2_B4"]
   xgboost:

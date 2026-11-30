@@ -1,0 +1,611 @@
+---
+title: "Garmin Echosounder Bathymetry — Kriging"
+subtitle: "Variogram modelling, ordinary & universal kriging, cross-validated against IDW and Delaunay triangulation (Sodwana Bay AOI)"
+format:
+  html:
+    toc: true
+    code-fold: show
+    embed-resources: true
+    fig-width: 8
+    fig-height: 8
+execute:
+  warning: false
+---
+
+## What this notebook does
+
+This is the **geostatistical** companion to `garmin_bathymetry_walkthrough_r.qmd`.
+That notebook grids your raw Garmin soundings and fills gaps with `interp::interp()`,
+a deterministic Delaunay-triangulation surface — fast and simple, but it has no
+concept of spatial autocorrelation and gives you no idea how much to trust any
+given cell. This notebook uses the same cleaned points but replaces that last
+step with **kriging**: a best-linear-unbiased-predictor that (1) is fit to the
+data's own measured spatial autocorrelation structure (the variogram) rather
+than an arbitrary geometric rule, and (2) reports a **prediction variance** at
+every cell, so you get an honest uncertainty map alongside the depth map, not
+just a single number.
+
+Steps:
+
+1. load + clean the raw soundings (same block-median binning and despiking as
+   the companion notebook — condensed here, see that notebook for the
+   step-by-step rationale),
+2. project to a proper metric CRS (UTM), which kriging needs to reason about
+   distance correctly,
+3. compute the empirical variogram and auto-fit a model to it (nugget, sill, range),
+4. check for directional anisotropy,
+5. fit both **ordinary kriging** (constant mean) and **universal kriging**
+   (a quadratic trend surface, to capture the offshore-deepening gradient),
+6. cross-validate OK, UK, IDW, and the companion notebook's Delaunay method
+   against each other so the choice of method is a measured decision, not a taste,
+7. krige the full grid and map both the depth surface and its uncertainty,
+8. show the result as filled contours, a `ggplot2` heatmap, an interactive
+   3D surface, and an interactive leaflet map, and
+9. zoom in on the shallow reef, same as the companion notebook's step 7.
+
+**Elevation convention**, same as everywhere else in this project: `elev` is
+metres, seafloor **negative** (e.g. -20 = 20 m deep). A positive value would
+mean land or an error.
+
+::: {.callout-note}
+Kriging is more expensive than Delaunay triangulation. The parameters below
+default to values that should run in a couple of minutes on a laptop for the
+full Sodwana AOI; if it's too slow, raise `GRID_RES_M` (coarser grid) or lower
+`KRIGE_NMAX` / `KRIGE_MAX_POINTS` first — see the notes at each of those
+parameters below.
+:::
+
+## 0. Setup
+
+```{r}
+#| label: setup
+#| message: false
+# install.packages(c("readr", "dplyr", "FNN", "sf", "sp", "stars", "gstat",
+#                     "automap", "terra", "raster", "interp", "fields",
+#                     "ggplot2", "plotly", "leaflet", "knitr"))
+library(readr)
+library(dplyr)
+library(FNN)       # fast nearest-neighbour queries, used for despiking
+library(sf)        # points + CRS handling
+library(sp)        # legacy Spatial* classes — gstat's classic krige.cv() and
+                    # automap still lean on these; used only where needed below
+library(stars)      # raster-cube grid used for the main kriging prediction
+library(gstat)      # variograms + kriging
+library(automap)    # automatic variogram model fitting
+library(terra)      # GeoTIFF export + a couple of matrix/orientation helpers
+library(fields)     # image.plot(): colour-mapped image with a legend, one call
+library(ggplot2)
+library(plotly)     # interactive 3D surface
+library(leaflet)    # interactive slippy map
+library(knitr)
+
+# ---- parameters you'll want to tweak ----
+RAW_CSV <- "../data/raw/qdc_aoi_points_4326.csv"  # lon, lat, elev — same source as the companion notebook
+GRID_RES_M <- 20          # target grid cell size in metres, both for binning and the final kriged grid
+DESPIKE_NEIGHBORS <- 12   # cells compared against for despiking (same as companion notebook)
+DESPIKE_THRESHOLD_M <- 12 # flag a cell as a spike if it differs from its local neighbourhood by more than this
+
+UTM_EPSG <- 32736         # WGS84 / UTM zone 36S — correct metric CRS for this AOI (32.6-32.8 E, -27.3 to -27.6 lat)
+
+VARIOGRAM_SAMPLE_N <- 5000  # points used to fit the empirical variogram (fitting is O(n^2)-ish; a few
+                            # thousand is plenty to estimate nugget/sill/range reliably and stays fast)
+CV_SAMPLE_N <- 3000         # points used for the cross-validation comparison (kept separate from
+                            # VARIOGRAM_SAMPLE_N so the variogram isn't fit and validated on the exact same draw)
+CV_NFOLD <- 10              # k-fold cross-validation folds for OK / UK / IDW
+
+KRIGE_MAX_POINTS <- 60000  # cap on points used as kriging input (same idea as the companion notebook's
+                            # INTERP_MAX_POINTS — kriging with a local neighbourhood (KRIGE_NMAX) scales fine
+                            # in the number of *predictions*, but the neighbour search still costs more with
+                            # more input points; thins if you lower GRID_RES_M enough to exceed this)
+KRIGE_NMAX <- 40           # local kriging neighbourhood size — how many nearest points feed each cell's
+                            # prediction (a moving-window/local kriging approach; scales to any dataset size
+                            # and is standard practice rather than inverting one dataset-wide covariance matrix)
+
+REEF_DEPTH_M <- 50         # shallow-reef cutoff for the zoom-in section, matches the companion notebook
+REEF_CONTOUR_STEP_M <- 1
+REEF_LINE_STEP_M <- 5
+
+OUT_DIR <- "output"
+dir.create(OUT_DIR, showWarnings = FALSE)
+
+if (!file.exists(RAW_CSV)) {
+  stop(sprintf(
+    "Can't find %s. Place this notebook in a `notebooks/` folder next to ",
+    "`data/`, or edit RAW_CSV above to point at your qdc_aoi_points_4326.csv ",
+    "(lon, lat, elev columns)."
+  ))
+}
+```
+
+## 1. Load + clean the raw soundings
+
+Identical cleaning to the companion notebook: load, block-median bin onto a
+regular grid (knocks out one-off noisy pings — a median survives a few bad
+readings, a mean doesn't), then despike each filled cell against its
+`DESPIKE_NEIGHBORS` nearest neighbours. See
+`garmin_bathymetry_walkthrough_r.qmd` steps 1–4 for the full rationale; this
+is condensed here since the goal of *this* notebook is what comes after.
+
+```{r}
+#| label: load-clean
+df <- read_csv(RAW_CSV, col_types = cols(lon = col_double(), lat = col_double(), elev = col_double()))
+cat(sprintf("%s raw soundings\n", format(nrow(df), big.mark = ",")))
+
+lon_min <- min(df$lon); lon_max <- max(df$lon)
+lat_min <- min(df$lat); lat_max <- max(df$lat)
+bad <- sum(df$elev > 0)
+if (bad > 0) cat(sprintf("WARNING: %d points have positive elev (land/error)\n", bad))
+
+lat0 <- (lat_min + lat_max) / 2
+m_per_deg_lon <- 111320 * cos(lat0 * pi / 180)
+m_per_deg_lat <- 111320
+nx <- max(2L, as.integer((lon_max - lon_min) * m_per_deg_lon / GRID_RES_M))
+ny <- max(2L, as.integer((lat_max - lat_min) * m_per_deg_lat / GRID_RES_M))
+
+binned <- df %>%
+  mutate(
+    xi = pmin(nx - 1L, as.integer((lon - lon_min) / (lon_max - lon_min) * nx)),
+    yi = pmin(ny - 1L, as.integer((lat - lat_min) / (lat_max - lat_min) * ny))
+  ) %>%
+  group_by(xi, yi) %>%
+  summarise(lon = mean(lon), lat = mean(lat), elev = median(elev), .groups = "drop")
+
+xy_m <- cbind(binned$lon * m_per_deg_lon, binned$lat * m_per_deg_lat)
+knn <- get.knn(xy_m, k = DESPIKE_NEIGHBORS)
+neighbor_elev <- matrix(binned$elev[knn$nn.index], nrow = nrow(binned))
+local_median <- apply(neighbor_elev, 1, median)
+is_spike <- abs(binned$elev - local_median) > DESPIKE_THRESHOLD_M
+
+clean <- binned[!is_spike, ]
+cat(sprintf("%s cells after binning at ~%dm, %d flagged as local spikes -> %s clean cells\n",
+            format(nrow(binned), big.mark = ","), GRID_RES_M, sum(is_spike),
+            format(nrow(clean), big.mark = ",")))
+```
+
+## 2. Project to a metric CRS
+
+Kriging (and variograms in general) reason about *distance*, and degrees of
+longitude/latitude aren't equal distances on the ground — a degree of
+longitude here is about 40% shorter than a degree of latitude
+(`cos(-27.5°) ≈ 0.887`). The companion notebook approximates this with a
+single `cos(lat0)` correction factor; here we do it properly with a real
+map projection (UTM zone 36S — the correct zone for this AOI), via `sf`.
+This matters more the larger your AOI or the more you care about the exact
+range/anisotropy numbers the variogram reports.
+
+```{r}
+#| label: project
+pts_sf <- st_as_sf(clean, coords = c("lon", "lat"), crs = 4326) %>%
+  st_transform(UTM_EPSG) %>%
+  mutate(X = st_coordinates(.)[, 1], Y = st_coordinates(.)[, 2])
+
+cat(sprintf("projected to EPSG:%d — extent %.0f x %.0f m\n",
+            UTM_EPSG, diff(range(pts_sf$X)), diff(range(pts_sf$Y))))
+
+# automap and krige.cv (below) use the classic sp interface, which is still the most
+# universally reliable path across gstat/automap versions — build that once, here
+pts_sp <- as(pts_sf, "Spatial")
+```
+
+## 3. Empirical variogram + automatic model fitting
+
+The variogram is the heart of kriging: it measures how much two points'
+depths typically differ as a function of the distance between them, and
+that measured relationship — not an arbitrary geometric rule — is what
+drives the interpolation weights. `automap::autofitVariogram()` fits the
+empirical variogram (binned semivariance vs. distance) and automatically
+picks the best-fitting theoretical model (spherical, exponential, Gaussian,
+Matérn, ...) by least-squares error.
+
+```{r}
+#| label: variogram-ok
+set.seed(0)
+vgm_sample <- pts_sp[sample(nrow(pts_sp), min(VARIOGRAM_SAMPLE_N, nrow(pts_sp))), ]
+
+emp_ok <- variogram(elev ~ 1, vgm_sample)
+fit_ok <- autofitVariogram(elev ~ 1, vgm_sample)
+vgm_ok <- fit_ok$var_model
+
+print(vgm_ok)
+cat(sprintf("\nautomap sum-of-squares error for this fit: %.4f\n", fit_ok$sserr))
+
+line_ok <- variogramLine(vgm_ok, maxdist = max(emp_ok$dist))
+ggplot() +
+  geom_point(data = emp_ok, aes(dist, gamma), size = 2, color = "steelblue4") +
+  geom_line(data = line_ok, aes(dist, gamma), color = "firebrick", linewidth = 1) +
+  labs(title = "Empirical variogram + automap-fitted model (ordinary kriging)",
+       x = "distance (m)", y = "semivariance") +
+  theme_minimal()
+```
+
+::: {.callout-note}
+Look at the **nugget** (the y-intercept — semivariance at distance ~0) in the
+printed model above. A large nugget relative to the sill means nearby points
+often disagree a lot, i.e. a lot of small-scale noise that no smooth surface
+can predict away. Given this project's own documented finding that the
+Garmin logs contain a spatially-coherent cluster of false-bottom returns over
+the dive reef, an unusually large nugget is a plausible fingerprint of
+exactly that — worth a second look if you see it.
+:::
+
+## 4. Directional variograms (anisotropy check)
+
+The variogram above assumes depth varies the same way in every direction.
+That's often not true near a coastline: depth tends to change fast
+perpendicular to shore (crossing depth contours) and slowly parallel to it
+(following a contour). This checks that quickly by computing the variogram
+separately in four directions.
+
+```{r}
+#| label: variogram-directional
+#| fig-width: 8
+#| fig-height: 6
+plot(variogram(elev ~ 1, vgm_sample, alpha = c(0, 45, 90, 135)),
+     main = "Directional variograms (0°/45°/90°/135° from north)")
+```
+
+If the four panels look noticeably different (different ranges or sills),
+the field is anisotropic and a direction-aware variogram model would improve
+on the isotropic one fit above — a natural next step, not implemented here
+to keep the main path simple.
+
+## 5. Universal kriging: a trend surface for the offshore gradient
+
+Ordinary kriging assumes a constant mean depth everywhere, which isn't
+really true here — the seafloor deepens steadily offshore, on top of the
+local reef structure. Universal kriging adds a **trend surface** (a
+quadratic function of position) to capture that large-scale gradient, and
+krige's the *residuals* from it — the same "smooth trend + kriged local
+detail" idea used elsewhere in this project's own Python pipeline for a
+different dataset (see `CLAUDE.md`'s residual-kriging note), applied here
+directly to the Garmin points instead of to a model's residuals.
+
+```{r}
+#| label: variogram-uk
+emp_uk <- variogram(elev ~ X + Y + I(X^2) + I(Y^2) + I(X * Y), vgm_sample)
+fit_uk <- autofitVariogram(elev ~ X + Y + I(X^2) + I(Y^2) + I(X * Y), vgm_sample)
+vgm_uk <- fit_uk$var_model
+
+print(vgm_uk)
+
+line_uk <- variogramLine(vgm_uk, maxdist = max(emp_uk$dist))
+ggplot() +
+  geom_point(data = emp_uk, aes(dist, gamma), size = 2, color = "steelblue4") +
+  geom_line(data = line_uk, aes(dist, gamma), color = "firebrick", linewidth = 1) +
+  labs(title = "Empirical variogram + automap-fitted model (universal kriging residuals)",
+       x = "distance (m)", y = "semivariance") +
+  theme_minimal()
+```
+
+Compare this residual variogram's sill to the OK variogram's sill above — a
+noticeably lower sill here means the trend surface is soaking up real
+large-scale structure, and universal kriging should out-predict ordinary
+kriging. The cross-validation in the next step measures that directly rather
+than eyeballing it.
+
+## 6. Cross-validation: OK vs. UK vs. IDW vs. Delaunay
+
+This is the section that turns "kriging *should* be better" into a measured
+number. `gstat::krige.cv()` does k-fold cross-validation for OK, UK, and
+plain inverse-distance weighting (IDW — gstat's default when no variogram
+`model` is given) in one line each. The companion notebook's Delaunay
+method doesn't have a built-in cross-validation routine, so that one is
+compared with a single random 90/10 holdout using `interp::interpp()`
+(point-wise prediction from a triangulation, as opposed to `interp::interp()`'s
+grid-wise prediction) instead — simpler than k-fold, but a fair
+apples-to-apples comparison since it's evaluated at the same kind of
+held-out points.
+
+```{r}
+#| label: cross-validate
+set.seed(1)
+cv_data <- pts_sp[sample(nrow(pts_sp), min(CV_SAMPLE_N, nrow(pts_sp))), ]
+
+cv_ok  <- krige.cv(elev ~ 1, cv_data, model = vgm_ok, nmax = KRIGE_NMAX, nfold = CV_NFOLD)
+cv_uk  <- krige.cv(elev ~ X + Y + I(X^2) + I(Y^2) + I(X * Y), cv_data, model = vgm_uk,
+                    nmax = KRIGE_NMAX, nfold = CV_NFOLD)
+cv_idw <- krige.cv(elev ~ 1, cv_data, nfold = CV_NFOLD)  # no model given -> gstat defaults to IDW
+
+rmse <- function(x) sqrt(mean(x$residual^2))
+mae  <- function(x) mean(abs(x$residual))
+bias <- function(x) mean(x$residual)  # gstat's krige.cv: residual = observed - predicted
+
+set.seed(2)
+holdout_idx <- sample(nrow(clean), size = round(0.1 * nrow(clean)))
+train <- clean[-holdout_idx, ]
+test  <- clean[holdout_idx, ]
+delaunay_pred <- interp::interpp(train$lon, train$lat, train$elev,
+                                  xo = test$lon, yo = test$lat, linear = TRUE)$z
+delaunay_resid <- test$elev - delaunay_pred  # same "observed - predicted" convention as above
+inside_hull <- !is.na(delaunay_resid)
+cat(sprintf("Delaunay: %d / %d holdout points fell inside the training convex hull\n",
+            sum(inside_hull), length(inside_hull)))
+
+cv_table <- data.frame(
+  method = c("Ordinary kriging", "Universal kriging (quadratic trend)",
+             "Inverse distance weighting", "Delaunay linear (companion notebook's method)"),
+  n_evaluated = c(nrow(cv_ok), nrow(cv_uk), nrow(cv_idw), sum(inside_hull)),
+  RMSE_m = c(rmse(cv_ok), rmse(cv_uk), rmse(cv_idw), sqrt(mean(delaunay_resid[inside_hull]^2))),
+  MAE_m  = c(mae(cv_ok), mae(cv_uk), mae(cv_idw), mean(abs(delaunay_resid[inside_hull]))),
+  Bias_m = c(bias(cv_ok), bias(cv_uk), bias(cv_idw), mean(delaunay_resid[inside_hull]))
+)
+kable(cv_table, digits = 3, caption = "Cross-validated accuracy against held-out points (bias: observed − predicted)")
+```
+
+Whichever method comes out lowest on RMSE above is the one worth using for
+the full-grid prediction below — this notebook defaults to ordinary kriging
+for the main maps since it's the more robust choice when a global trend
+surface risks overfitting to a small sample, but swap in `vgm_uk` / the UK
+formula in step 7 if universal kriging wins clearly on your run.
+
+## 7. Full-grid kriging prediction
+
+Now the actual prediction: krige the depth (and its variance) onto a
+regular `GRID_RES_M` grid covering the data's extent, using a **local**
+neighbourhood of `KRIGE_NMAX` nearest points per cell (a moving-window
+approach) rather than one dataset-wide covariance matrix — this is what
+lets kriging scale to real point counts instead of only toy datasets.
+
+```{r}
+#| label: krige-grid
+if (nrow(clean) > KRIGE_MAX_POINTS) {
+  set.seed(3)
+  krige_pts <- clean[sample(nrow(clean), KRIGE_MAX_POINTS), ]
+  cat(sprintf("thinned %s -> %s points for full-grid kriging\n",
+              format(nrow(clean), big.mark = ","), format(nrow(krige_pts), big.mark = ",")))
+} else {
+  krige_pts <- clean
+}
+
+krige_sf <- st_as_sf(krige_pts, coords = c("lon", "lat"), crs = 4326) %>% st_transform(UTM_EPSG)
+grd <- st_as_stars(st_bbox(krige_sf), dx = GRID_RES_M, dy = GRID_RES_M)
+
+pred_ok <- krige(elev ~ 1, krige_sf, grd, model = vgm_ok, nmax = KRIGE_NMAX)
+
+gx <- st_get_dimension_values(pred_ok, "x")
+gy <- st_get_dimension_values(pred_ok, "y")
+Zp <- pred_ok[["var1.pred"]]
+Zv <- pred_ok[["var1.var"]]
+
+# stars grids are often stored north-to-south (y decreasing); flip to ascending
+# y so base-R plotting functions (image.plot, contour, ggplot geom_raster) all agree on orientation
+if (is.unsorted(gy)) {
+  gy <- rev(gy)
+  Zp <- Zp[, ncol(Zp):1]
+  Zv <- Zv[, ncol(Zv):1]
+}
+Zse <- sqrt(Zv)  # kriging standard error, metres — more interpretable than raw variance
+
+cat(sprintf("kriged grid: %d x %d cells at %dm; depth range %.1f to %.1f m; SE range %.2f to %.2f m\n",
+            length(gx), length(gy), GRID_RES_M, min(Zp, na.rm = TRUE), max(Zp, na.rm = TRUE),
+            min(Zse, na.rm = TRUE), max(Zse, na.rm = TRUE)))
+```
+
+## 8. Maps: contours, heatmap, 3D, and an interactive slippy map
+
+Four views of the same kriged surface — pick whichever suits how you want
+to use it.
+
+### 8a. Filled contour map + kriging uncertainty (base R, matches the companion notebook's style)
+
+```{r}
+#| label: contour-depth
+#| fig-width: 8
+#| fig-height: 9
+levels_line <- seq(floor(min(Zp, na.rm = TRUE) / 50) * 50, 0, 50)
+
+out_png <- file.path(OUT_DIR, "kriged_depth_contours.png")
+png(out_png, width = 900, height = 1000, res = 110)
+image.plot(gx, gy, Zp, col = hcl.colors(30, "viridis"), useRaster = TRUE, asp = 1,
+           xlab = "UTM easting (m)", ylab = "UTM northing (m)",
+           main = "Kriged bathymetry - Sodwana Bay AOI (ordinary kriging)",
+           legend.lab = "depth (m, chart datum)")
+contour(gx, gy, Zp, add = TRUE, levels = levels_line, labcex = 0.7, col = "black", lwd = 0.5)
+invisible(dev.off())
+knitr::include_graphics(out_png)
+```
+
+```{r}
+#| label: contour-uncertainty
+#| fig-width: 8
+#| fig-height: 9
+out_png_se <- file.path(OUT_DIR, "kriged_uncertainty.png")
+png(out_png_se, width = 900, height = 1000, res = 110)
+image.plot(gx, gy, Zse, col = hcl.colors(30, "inferno"), useRaster = TRUE, asp = 1,
+           xlab = "UTM easting (m)", ylab = "UTM northing (m)",
+           main = "Kriging uncertainty (standard error)",
+           legend.lab = "SE (m)")
+invisible(dev.off())
+knitr::include_graphics(out_png_se)
+```
+
+::: {.callout-note}
+Bright patches in the uncertainty map mark cells far from any sounding —
+kriging is honest about not knowing depth there, unlike Delaunay
+triangulation, which happily fills the same gaps with no signal of how
+reliable that fill is. What kriging variance does **not** tell you is
+whether the *nearby data itself* is trustworthy — a cell surrounded by
+dense but systematically wrong Garmin false-bottom readings will show *low*
+uncertainty and a *wrong* depth, equally confidently. Kriging models spatial
+correlation, not data quality.
+:::
+
+### 8b. `ggplot2` heatmap
+
+```{r}
+#| label: ggplot-heatmap
+#| fig-width: 8
+#| fig-height: 9
+grid_df <- expand.grid(x = gx, y = gy)
+grid_df$depth <- as.vector(Zp)
+
+ggplot(grid_df, aes(x, y, fill = depth)) +
+  geom_raster() +
+  geom_contour(aes(z = depth), color = "white", linewidth = 0.2, bins = 15, na.rm = TRUE) +
+  scale_fill_viridis_c(name = "depth (m)", na.value = "grey85") +
+  coord_equal() +
+  labs(title = "Kriged depth heatmap", x = "UTM easting (m)", y = "UTM northing (m)") +
+  theme_minimal()
+```
+
+### 8c. Interactive 3D surface
+
+Rotate/zoom this in the rendered HTML — genuinely useful for seeing the
+canyon vs. reef-shelf structure at a glance in a way a flat map doesn't show.
+
+```{r}
+#| label: plotly-3d
+#| fig-width: 9
+#| fig-height: 7
+# plotly's surface z-matrix convention is [row = y, col = x], the transpose of
+# Zp's [x, y] layout used above — hence t(Zp) here
+plot_ly(x = gx, y = gy, z = t(Zp), type = "surface",
+        colorscale = "Viridis", showscale = TRUE) %>%
+  layout(title = "Kriged seafloor (drag to rotate)",
+         scene = list(xaxis = list(title = "UTM easting (m)"),
+                      yaxis = list(title = "UTM northing (m)"),
+                      zaxis = list(title = "depth (m)"),
+                      aspectmode = "manual", aspectratio = list(x = 1, y = 1, z = 0.3)))
+```
+
+### 8d. Interactive slippy map (leaflet)
+
+Same surface, on a real basemap, for orienting yourself against the coastline.
+
+```{r}
+#| label: leaflet-map
+#| fig-width: 9
+#| fig-height: 7
+# leaflet::addRasterImage wants a `raster` RasterLayer; build it via terra then convert
+r <- rast(t(Zp[, ncol(Zp):1]),
+          extent = ext(min(gx), max(gx), min(gy), max(gy)),
+          crs = paste0("EPSG:", UTM_EPSG))
+r4326 <- project(r, "EPSG:4326")
+r4326_raster <- raster::raster(r4326)
+
+pal <- colorNumeric("viridis", values(r4326_raster), na.color = "transparent")
+
+leaflet() %>%
+  addProviderTiles(providers$OpenStreetMap) %>%
+  addRasterImage(r4326_raster, colors = pal, opacity = 0.75) %>%
+  addLegend(pal = pal, values = values(r4326_raster), title = "depth (m)")
+```
+
+## 9. Shallow reef zoom (<50 m), kriged
+
+Same idea as the companion notebook's reef-detail step: flatten everything
+deeper than `REEF_DEPTH_M` to solid black and spend the whole colour range
+and a finer contour interval on the water divers actually visit. Here it's
+paired with its own uncertainty panel, since the reef zone is exactly where
+you'd most want to know how much to trust the map.
+
+```{r}
+#| label: reef-zoom
+#| fig-width: 8
+#| fig-height: 9
+n_shallow_bins <- REEF_DEPTH_M / REEF_CONTOUR_STEP_M
+shallow_breaks <- seq(-REEF_DEPTH_M, 0, by = REEF_CONTOUR_STEP_M)
+breaks <- c(min(Zp, na.rm = TRUE) - 1, shallow_breaks)
+cols <- c("black", hcl.colors(n_shallow_bins, "viridis"))
+
+out_png_reef <- file.path(OUT_DIR, "kriged_reef_detail.png")
+png(out_png_reef, width = 900, height = 1000, res = 110)
+image.plot(gx, gy, Zp, breaks = breaks, col = cols, useRaster = TRUE, asp = 1,
+           xlab = "UTM easting (m)", ylab = "UTM northing (m)", legend.lab = "depth (m, chart datum)",
+           main = sprintf("Shallow reef detail (<%d m), kriged - deeper water shown black", REEF_DEPTH_M))
+Zp_reef <- ifelse(Zp > -REEF_DEPTH_M, Zp, NA)
+contour(gx, gy, Zp_reef, add = TRUE, levels = seq(-REEF_DEPTH_M, 0, REEF_LINE_STEP_M),
+        labcex = 0.5, col = "white", lwd = 0.4)
+invisible(dev.off())
+knitr::include_graphics(out_png_reef)
+```
+
+```{r}
+#| label: reef-zoom-uncertainty
+#| fig-width: 8
+#| fig-height: 9
+out_png_reef_se <- file.path(OUT_DIR, "kriged_reef_uncertainty.png")
+png(out_png_reef_se, width = 900, height = 1000, res = 110)
+Zse_reef <- ifelse(Zp > -REEF_DEPTH_M, Zse, NA)
+image.plot(gx, gy, Zse_reef, col = hcl.colors(30, "inferno"), useRaster = TRUE, asp = 1,
+           xlab = "UTM easting (m)", ylab = "UTM northing (m)", legend.lab = "SE (m)",
+           main = sprintf("Kriging uncertainty within the reef zone (<%d m)", REEF_DEPTH_M))
+invisible(dev.off())
+knitr::include_graphics(out_png_reef_se)
+```
+
+## 10. Optional: export the kriged surfaces as GeoTIFFs
+
+Both the depth prediction and its uncertainty, in UTM metres — reproject
+with `terra::project()` to EPSG:4326 first if you want to bring these into
+QGIS alongside the rest of this project's EPSG:4326 layers, or drop a
+reprojected version into `data/priority/` for the main Python pipeline.
+
+```{r}
+#| label: export-geotiff
+#| eval: false
+nodata <- -9999
+
+r_depth <- rast(t(Zp[, ncol(Zp):1]), extent = ext(min(gx), max(gx), min(gy), max(gy)),
+                 crs = paste0("EPSG:", UTM_EPSG))
+r_depth[is.na(r_depth)] <- nodata
+NAflag(r_depth) <- nodata
+writeRaster(r_depth, file.path(OUT_DIR, "kriged_depth_20m.tif"), overwrite = TRUE)
+
+r_se <- rast(t(Zse[, ncol(Zse):1]), extent = ext(min(gx), max(gx), min(gy), max(gy)),
+              crs = paste0("EPSG:", UTM_EPSG))
+r_se[is.na(r_se)] <- nodata
+NAflag(r_se) <- nodata
+writeRaster(r_se, file.path(OUT_DIR, "kriged_uncertainty_20m.tif"), overwrite = TRUE)
+
+cat("saved kriged_depth_20m.tif and kriged_uncertainty_20m.tif to", OUT_DIR, "\n")
+```
+
+## Caveats & how this compares {#caveats}
+
+**What's genuinely better here than the Delaunay walkthrough:** a
+principled, data-driven interpolation weighting (the variogram) instead of a
+geometric rule; an honest per-cell uncertainty map instead of none at all;
+and a measured cross-validation comparison (step 6) instead of an assumption
+that a fancier method is automatically a better one. Whichever method wins
+that comparison on your run is the one to trust more.
+
+**What kriging does *not* fix:** this uses the exact same raw Garmin
+soundings as the companion notebook, with the exact same known issue — a
+spatially-coherent cluster of false-bottom returns over the dive reef that
+the despiking step (step 1 here / step 4 there) can only catch when it's an
+*isolated* bad point, not a consistent cluster. Kriging has no way to tell a
+cluster of confidently-wrong readings from a cluster of confidently-right
+ones; if anything, it will report *low* uncertainty exactly where that bad
+cluster is dense, which is the opposite of reassuring. Treat any
+unusually-deep-looking patch right over the reef with the same suspicion the
+companion notebook flags.
+
+**No datum correction, no fusion.** Same as the companion notebook: this is
+the Garmin data alone, no ATL24 lidar, no CGS survey isobaths, no
+satellite-derived bathymetry, and the ~+0.84 m Garmin-vs-ATL24 offset the
+main pipeline found and subtracts is left uncorrected here.
+
+**Relationship to `CLAUDE.md`'s residual-kriging note:** that entry is about
+a *different, not-yet-implemented* idea in the main Python pipeline — kriging
+the *residuals* of the satellite-derived-bathymetry model to correct it, not
+kriging raw soundings directly. This notebook does the latter, on a
+different dataset (Garmin echosounder points, not SDB residuals). They're
+related in method (both are geostatistical interpolation via kriging) but
+answer different questions and aren't a substitute for one another.
+
+**Simplifications made for a runnable, self-contained notebook:** a single
+isotropic variogram (step 4's directional check is diagnostic only — an
+anisotropic model isn't fit even if the check suggests one would help), local
+rather than global kriging (a deliberate, standard choice for speed at this
+point count, not a shortcut that changes the answer meaningfully), and
+variogram fitting + cross-validation done on subsamples of the cleaned data
+rather than all of it (again for speed — `VARIOGRAM_SAMPLE_N` and
+`CV_SAMPLE_N` at the top can be raised if you want to check that a larger
+sample changes the fitted model or the cross-validation table meaningfully;
+in most cases at these sample sizes it won't).
+
+If you want the production-grade version of this AOI's bathymetry — fused
+with ATL24, CGS, and satellite-derived bathymetry, validated against
+held-out lidar — see `pipeline/11_build_fusion1.py` and
+`reports/fusion1_report.md`, same pointer as the companion notebook gives.

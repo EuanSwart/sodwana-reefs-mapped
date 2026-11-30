@@ -6,6 +6,18 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8080", "-d", "site"],
       "port": 8080
+    },
+    {
+      "name": "fable2",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8899", "-d", "C:/Projects/SodwanaBathymetry/Fable2/site"],
+      "port": 8899
+    },
+    {
+      "name": "site-session-preview",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8123", "-d", "site"],
+      "port": 8123
     }
   ]
 }

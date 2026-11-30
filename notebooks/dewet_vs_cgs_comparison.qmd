@@ -1,0 +1,604 @@
+---
+title: "de Wet & Compton shelf bathymetry over the Sodwana AOI"
+subtitle: "The raw ~333 m national grid, the same grid interpolated, and a like-for-like comparison against the CGS 2005 survey"
+format:
+  html:
+    toc: true
+    code-fold: show
+    embed-resources: true
+    fig-width: 9
+    fig-height: 7
+execute:
+  warning: false
+---
+
+## What this notebook does
+
+Three things, in order:
+
+1. pulls the **de Wet & Compton (2021) Bathymetry of the Southern Africa
+   Continental Shelf** grid over this project's AOI and shows it **raw**, at
+   its true native cell size — deliberately blocky, no smoothing,
+2. shows the same data **interpolated** onto a ~100 m grid, by two different
+   methods (bilinear resampling and inverse-distance weighting), and
+3. puts it **side by side against the Council for Geoscience (CGS) 2005
+   survey** — the other independent depth source this project already holds
+   for the same water — interpolated by the identical method onto the
+   identical grid, so the comparison is method-matched rather than
+   apples-to-oranges.
+
+**Elevation convention**, as everywhere else in this project: `depth_m` is
+**negative metres** below datum. A positive value over water would be a bug,
+and is asserted against below.
+
+::: {.callout-important}
+## Read this before drawing conclusions from the pretty pictures
+
+This dataset has **already been evaluated and rejected** as a depth source
+for this project. Scored against the held-out ICESat-2 ATL24 lidar it
+returned **RMSE 48.35 m in the 0–15 m band and 334.76 m in the 15–25 m
+band** — against gates of 1.5 m and 2.5 m. That was diagnosed as a genuine
+*resolution* failure, not a georeferencing bug: at ~333 m cells, a grid
+cannot resolve terrain where canyons drop past −450 m within a few km of
+20 m reef, so canyon depth gets smeared onto the shelf.
+
+This notebook is a **visualisation and diagnosis** of that dataset, not a
+rehabilitation of it. Nothing here is wired into the pipeline, and
+interpolation in section 2 adds **smoothness, not resolution** — it cannot
+recover detail the source grid never sampled.
+:::
+
+## 0. Setup
+
+```{r}
+#| label: setup
+#| message: false
+# install.packages(c("terra", "sf", "gstat", "FNN", "ggplot2", "patchwork",
+#                    "viridis", "scales", "dplyr", "knitr"))
+library(terra)
+library(sf)
+library(gstat)
+library(FNN)
+library(ggplot2)
+library(patchwork)
+library(viridis)
+library(scales)
+library(dplyr)
+library(knitr)
+
+theme_set(theme_minimal(base_size = 11))
+```
+
+### Paths and parameters
+
+The AOI comes from `config/aoi.geojson`, which is this project's **single
+source of truth** for the bounding box — never hardcode the coordinates
+somewhere else.
+
+```{r}
+#| label: config
+DEWET_GRD <- file.path("..", "data", "raw",
+  "Willem de Wet Bathymetry of Southern Africa Continental Shelf.grd")
+CGS_CSV   <- file.path("..", "data", "raw", "cgs_isobath_points_4326.csv")
+AOI_JSON  <- file.path("..", "config", "aoi.geojson")
+
+TARGET_RES_DEG <- 0.001   # interpolation grid, ~100 m at this latitude
+IDW_NMAX       <- 12      # neighbours used by inverse-distance weighting
+IDW_POWER      <- 2       # inverse-distance exponent
+NEAR_CGS_M     <- 250     # "strict" comparison zone: within this of a real CGS point
+UTM_EPSG       <- 32736   # UTM 36S - metric CRS for honest distances
+
+aoi_sf  <- st_read(AOI_JSON, quiet = TRUE)
+bb      <- st_bbox(aoi_sf)
+AOI_BOX <- c(bb[["xmin"]], bb[["xmax"]], bb[["ymin"]], bb[["ymax"]])
+AOI_BOX
+```
+
+```{r}
+#| label: helpers
+# Correct aspect ratio for plotting lon/lat degrees at this latitude.
+lat_mid   <- mean(c(AOI_BOX[3], AOI_BOX[4]))
+ASPECT    <- 1 / cos(lat_mid * pi / 180)
+
+# Shared bathymetric colour scale so every map in this notebook is comparable.
+depth_scale <- function(limits, name = "Depth (m)") {
+  scale_fill_viridis_c(
+    option = "mako", direction = -1, limits = limits,
+    oob = scales::squish, na.value = "grey92", name = name
+  )
+}
+
+# terra SpatRaster -> tidy data frame for ggplot
+as_df <- function(r, value_name = "depth_m") {
+  d <- as.data.frame(r, xy = TRUE, na.rm = FALSE)
+  names(d) <- c("lon", "lat", value_name)
+  d
+}
+
+map_layer <- function(df, value = "depth_m") {
+  ggplot(df, aes(lon, lat, fill = .data[[value]])) +
+    geom_raster() +
+    coord_fixed(ratio = ASPECT, expand = FALSE) +
+    labs(x = NULL, y = NULL) +
+    theme(legend.position = "right",
+          panel.grid = element_blank())
+}
+```
+
+## 1. The raw de Wet grid
+
+### 1.1 Reading it
+
+The file ships with a `.grd` extension, but it is **not** the R `raster`
+package's native `.grd/.gri` pair — it is a plain-text **ESRI ASCII grid**
+(`AAIGrid`): six header lines, then one line of 8001 whitespace-separated
+values per grid row. 8001 x 4668 cells at ~0.003 deg covering lon
+11.9985 -> 36.0, lat −38.0015 -> −23.9985, i.e. the whole southern African
+shelf in one 856 MB text file.
+
+::: {.callout-warning}
+## Why this reads the file by hand instead of calling `terra::crop()`
+
+`terra::rast()` opens the file happily (GDAL identifies it as `AAIGrid`),
+but `crop()`-ing it to the AOI **segfaults R** on this machine — GDAL's
+ASCII-grid driver does not survive the windowed read of a file this size.
+
+The function below sidesteps GDAL entirely and exploits the format's one
+convenient property: one text line per grid row. It reads the header,
+computes which row and column range the AOI needs, streams past the rows
+above it, reads **only** the ~100 lines it actually wants, and stops — so it
+never touches the ~630 MB below the AOI. That turns a segfault into a
+**~2 second** read.
+:::
+
+```{r}
+#| label: read-dewet-fn
+read_ascii_grid_window <- function(path, bbox) {
+  con <- file(path, "r")
+  on.exit(close(con))
+
+  # --- header: 6 "key value" lines ---
+  tok <- scan(text = readLines(con, n = 6), what = "", quiet = TRUE)
+  h   <- setNames(as.numeric(tok[c(FALSE, TRUE)]), tolower(tok[c(TRUE, FALSE)]))
+  cs     <- h[["cellsize"]]
+  xmin_g <- h[["xllcorner"]]
+  ymax_g <- h[["yllcorner"]] + h[["nrows"]] * cs
+
+  # --- which rows/cols does the AOI need? (row 1 = northernmost) ---
+  r1 <- floor((ymax_g - bbox[4]) / cs) + 1
+  r2 <- ceiling((ymax_g - bbox[3]) / cs)
+  c1 <- floor((bbox[1] - xmin_g) / cs) + 1
+  c2 <- ceiling((bbox[2] - xmin_g) / cs)
+
+  invisible(readLines(con, n = r1 - 1))        # skip everything north of the AOI
+  lns <- readLines(con, n = r2 - r1 + 1)       # read only the AOI's rows
+
+  # scan(n = c2) stops parsing each line once it has the columns we need
+  m <- t(vapply(
+    lns,
+    function(L) scan(text = L, what = double(), n = c2, quiet = TRUE)[c1:c2],
+    numeric(c2 - c1 + 1), USE.NAMES = FALSE
+  ))
+  m[m >= 1e37] <- NA                            # nodata_value 1.70141e+038
+
+  terra::rast(
+    m, crs = "EPSG:4326",
+    extent = terra::ext(xmin_g + (c1 - 1) * cs, xmin_g + c2 * cs,
+                        ymax_g - r2 * cs,       ymax_g - (r1 - 1) * cs)
+  )
+}
+```
+
+```{r}
+#| label: read-dewet
+dewet_raw <- read_ascii_grid_window(DEWET_GRD, AOI_BOX)
+names(dewet_raw) <- "depth_m"
+dewet_raw
+```
+
+```{r}
+#| label: dewet-summary
+dw_vals <- values(dewet_raw)[, 1]
+tibble::tibble(
+  metric = c("grid cells in AOI", "cells with data", "cells nodata (land/gap)",
+             "shallowest (m)", "deepest (m)", "native cell size (deg)",
+             "cell size N-S (m)", "cell size E-W at this latitude (m)"),
+  value  = c(
+    format(length(dw_vals), big.mark = ","),
+    format(sum(is.finite(dw_vals)), big.mark = ","),
+    format(sum(!is.finite(dw_vals)), big.mark = ","),
+    sprintf("%.2f", max(dw_vals, na.rm = TRUE)),
+    sprintf("%.1f", min(dw_vals, na.rm = TRUE)),
+    signif(res(dewet_raw)[1], 6),
+    round(res(dewet_raw)[1] * 111320),
+    round(res(dewet_raw)[1] * 111320 * cos(lat_mid * pi / 180))
+  )
+) |> kable()
+
+# Project convention: depths are negative. Assert it rather than assume it.
+stopifnot(all(dw_vals[is.finite(dw_vals)] <= 0))
+cat("OK - no positive values over water.\n")
+```
+
+About 61% of the AOI's cells carry data; the rest is land and nodata, which
+is expected — roughly a third of this AOI is dry land.
+
+### 1.2 Raw, unsmoothed
+
+Every square below is one real source cell. Nothing has been resampled,
+smoothed, or contoured.
+
+```{r}
+#| label: fig-raw
+#| fig-cap: "de Wet & Compton bathymetry over the Sodwana AOI, at native ~333 m resolution. Each square is one source cell."
+#| fig-height: 8
+dw_df  <- as_df(dewet_raw)
+dw_lim <- c(min(dw_vals, na.rm = TRUE), 0)
+
+map_layer(dw_df) +
+  depth_scale(dw_lim) +
+  labs(title = "Raw de Wet & Compton grid (native ~333 m cells)",
+       subtitle = "No interpolation. Grey = nodata (land / gaps).")
+```
+
+The shelf-to-canyon gradient is real and in the right place, but the
+**reef-scale terrain this project cares about is simply not present** — at
+333 m a cell is wider than most of the reefs in the AOI.
+
+### 1.3 The same grid, rescaled to the shelf
+
+The canyon runs past −800 m and swallows the colour scale, so the shelf —
+the 0 to −100 m band where every reef in this project actually sits — comes
+out as a single flat black mass above. Clipping the scale to the shelf is
+the only way to see what the dataset does and does not resolve there.
+
+```{r}
+#| label: fig-raw-shallow
+#| fig-cap: "Left: full depth range, canyon included. Right: the same cells with the colour scale clipped to the 0 to -120 m shelf. Anything deeper than -120 m is squished to the palette's end."
+#| fig-width: 13
+#| fig-height: 7.5
+p_full <- map_layer(dw_df) + depth_scale(dw_lim) +
+  labs(title = "Full range (0 to -809 m)") + theme(legend.position = "none")
+
+p_shelf <- map_layer(dw_df) + depth_scale(c(-120, 0)) +
+  labs(title = "Clipped to the shelf (0 to -120 m)")
+
+p_full + p_shelf + plot_layout(nrow = 1)
+```
+
+Even rescaled, the shelf resolves into only a handful of coarse depth steps.
+That staircase is the honest limit of a 333 m grid here, and it is the
+reason this dataset cannot stand in for reef-scale bathymetry.
+
+## 2. The same data, interpolated
+
+Two different ways of getting from 333 m cells to a ~100 m grid.
+
+::: {.callout-note}
+Both methods below produce a smoother, better-looking surface. **Neither
+adds information.** Everything between the original cell centres is an
+estimate produced by the interpolator, not a measurement — the honesty rule
+this project runs on ("never interpolate detail the data doesn't support")
+applies with full force here.
+:::
+
+```{r}
+#| label: target-grid
+target <- rast(ext(AOI_BOX[1], AOI_BOX[2], AOI_BOX[3], AOI_BOX[4]),
+               resolution = TARGET_RES_DEG, crs = "EPSG:4326")
+# crds() gives a clean 2-column coordinate frame in cell order. (as.data.frame()
+# on a raster that has no values yet returns a stray third column.)
+newdata <- as.data.frame(crds(target, na.rm = FALSE))
+names(newdata) <- c("lon", "lat")
+
+cat(sprintf("target grid: %d x %d = %d cells at %.4f deg (~%d m)\n",
+            nrow(target), ncol(target), ncell(target), TARGET_RES_DEG,
+            round(TARGET_RES_DEG * 111320 * cos(lat_mid * pi / 180))))
+```
+
+**Method A — bilinear resampling.** Cheap, deterministic, respects the
+original grid structure, and keeps nodata as nodata.
+
+```{r}
+#| label: interp-bilinear
+dewet_bilinear <- resample(dewet_raw, target, method = "bilinear")
+```
+
+**Method B — inverse-distance weighting (IDW).** Treats each valid source
+cell centre as a scattered sounding and predicts every target cell from its
+`r IDW_NMAX` nearest neighbours. This is the method we will re-use verbatim
+on the CGS points in section 3, so the two datasets get identical treatment.
+
+```{r}
+#| label: interp-idw
+dewet_pts <- as.data.frame(dewet_raw, xy = TRUE, na.rm = TRUE)
+names(dewet_pts) <- c("lon", "lat", "depth_m")
+
+idw_predict <- function(pts, newdata, grid) {
+  mdl <- gstat(formula = depth_m ~ 1, locations = ~ lon + lat,
+               data = pts, nmax = IDW_NMAX, set = list(idp = IDW_POWER))
+  out <- grid
+  values(out) <- predict(mdl, newdata, debug.level = 0)$var1.pred
+  names(out) <- "depth_m"
+  out
+}
+
+dewet_idw <- idw_predict(dewet_pts, newdata, target)
+cat(sprintf("IDW built from %d valid source cells.\n", nrow(dewet_pts)))
+```
+
+```{r}
+#| label: fig-interp
+#| fig-cap: "Raw vs interpolated. Same data, same colour scale, three renderings. The interpolated panels are smoother, not more informative."
+#| fig-width: 14
+#| fig-height: 6
+p_raw <- map_layer(dw_df) + depth_scale(dw_lim) +
+  labs(title = "A. Raw (~333 m)") + theme(legend.position = "none")
+
+p_bil <- map_layer(as_df(dewet_bilinear)) + depth_scale(dw_lim) +
+  labs(title = "B. Bilinear resample (~100 m)") + theme(legend.position = "none")
+
+p_idw <- map_layer(as_df(dewet_idw)) + depth_scale(dw_lim) +
+  labs(title = "C. IDW (~100 m)")
+
+p_raw + p_bil + p_idw + plot_layout(nrow = 1)
+```
+
+Note the difference in how the two interpolators handle the **coastline**:
+bilinear (B) keeps the land nodata as nodata, while IDW (C) happily
+extrapolates depth across the whole rectangle, including over dry land,
+because nothing told it where the shoreline is. That is a normal property of
+IDW and a good reminder to mask before using such a surface for anything.
+
+### 2.1 What interpolation actually changed
+
+```{r}
+#| label: fig-transect
+#| fig-cap: "East-west depth transect through the middle of the AOI. Interpolation rounds the corners of the 333 m staircase; it does not add new structure between the steps."
+#| fig-height: 4.5
+lat_t <- lat_mid
+line  <- data.frame(lon = seq(AOI_BOX[1], AOI_BOX[2], length.out = 400), lat = lat_t)
+
+transect <- bind_rows(
+  data.frame(lon = line$lon, depth_m = extract(dewet_raw,      line)[, 2], src = "Raw (~333 m)"),
+  data.frame(lon = line$lon, depth_m = extract(dewet_bilinear, line)[, 2], src = "Bilinear (~100 m)"),
+  data.frame(lon = line$lon, depth_m = extract(dewet_idw,      line)[, 2], src = "IDW (~100 m)")
+)
+
+ggplot(transect, aes(lon, depth_m, colour = src)) +
+  geom_line(linewidth = 0.7, na.rm = TRUE) +
+  scale_colour_manual(values = c("Raw (~333 m)" = "grey30",
+                                 "Bilinear (~100 m)" = "#1b7837",
+                                 "IDW (~100 m)" = "#762a83"), name = NULL) +
+  labs(title = sprintf("Depth transect at lat %.3f", lat_t),
+       x = "Longitude", y = "Depth (m)") +
+  theme(legend.position = "top")
+```
+
+## 3. Side by side against the CGS 2005 survey
+
+### 3.1 The CGS dataset
+
+These are the Council for Geoscience survey's own digitized isobaths,
+densified to ~20 m spacing along each contour by `pipeline/09_ingest_cgs.py`.
+Its structure is very different from a grid: every point sits **exactly on a
+contour line**, so depths come in discrete 5 m steps.
+
+```{r}
+#| label: read-cgs
+cgs <- read.csv(CGS_CSV)
+stopifnot(all(cgs$depth_m <= 0))
+
+tibble::tibble(
+  metric = c("points", "distinct depth levels", "shallowest (m)", "deepest (m)",
+             "lon range", "lat range"),
+  value  = c(nrow(cgs), length(unique(cgs$depth_m)),
+             max(cgs$depth_m), min(cgs$depth_m),
+             sprintf("%.4f to %.4f", min(cgs$lon), max(cgs$lon)),
+             sprintf("%.4f to %.4f", min(cgs$lat), max(cgs$lat)))
+) |> kable()
+
+sort(unique(cgs$depth_m))
+```
+
+Two consequences worth holding onto:
+
+- CGS **bottoms out at −95 m**, because that is where the 2005 survey stopped
+  digitizing. de Wet keeps going past −800 m in this AOI. Where de Wet reads
+  deeper than −95 m, any "disagreement" is partly CGS's *missing* deep
+  coverage, not necessarily de Wet being wrong.
+- CGS covers a **strip**, roughly lon 32.66–32.78, not the whole AOI.
+
+### 3.2 Interpolating CGS the same way
+
+Identical function, identical `nmax`, identical power, identical target grid.
+
+```{r}
+#| label: interp-cgs
+cgs_idw <- idw_predict(cgs, newdata, target)
+```
+
+### 3.3 Defining an honest comparison zone
+
+Comparing over the whole AOI would be meaningless — most of it has no CGS
+data at all, and IDW would be extrapolating wildly. Two nested restrictions:
+
+- **Hull zone:** inside the convex hull of the CGS points (used for the maps).
+- **Strict zone:** within `r NEAR_CGS_M` m of an *actual* CGS point, measured
+  in UTM 36S metres (used for the headline statistics). This is the only
+  region where both surfaces are genuinely interpolating rather than
+  extrapolating.
+
+```{r}
+#| label: comparison-zone
+cgs_sf <- st_as_sf(cgs, coords = c("lon", "lat"), crs = 4326)
+hull   <- vect(st_convex_hull(st_union(cgs_sf)))
+
+# nearest-CGS-point distance for every target cell, in metres
+cgs_utm  <- st_coordinates(st_transform(cgs_sf, UTM_EPSG))
+grid_utm <- st_coordinates(st_transform(
+  st_as_sf(newdata, coords = c("lon", "lat"), crs = 4326), UTM_EPSG))
+nn_dist  <- get.knnx(cgs_utm, grid_utm, k = 1)$nn.dist[, 1]
+
+dewet_hull <- mask(dewet_idw, hull)
+cgs_hull   <- mask(cgs_idw,   hull)
+
+# Use the HULL-MASKED surfaces. Raw IDW is finite over the whole rectangle
+# because it extrapolates across land and far offshore, so comparing on it
+# would be scoring both sources where neither actually has data.
+cmp <- newdata |>
+  mutate(dewet = values(dewet_hull)[, 1],
+         cgs   = values(cgs_hull)[, 1],
+         dist  = nn_dist) |>
+  filter(is.finite(dewet), is.finite(cgs))
+
+strict <- filter(cmp, dist <= NEAR_CGS_M)
+cat(sprintf("target grid: %d cells | hull zone: %d | strict zone (<= %d m): %d\n",
+            nrow(newdata), nrow(cmp), NEAR_CGS_M, nrow(strict)))
+```
+
+### 3.4 The side-by-side map
+
+```{r}
+#| label: fig-sidebyside
+#| fig-cap: "de Wet & Compton vs the CGS 2005 survey over the same water, both IDW-interpolated to the same ~100 m grid and drawn on the same colour scale."
+#| fig-width: 13
+#| fig-height: 7.5
+shared_lim <- c(-250, 0)
+
+p_dw <- map_layer(as_df(dewet_hull)) + depth_scale(shared_lim) +
+  labs(title = "de Wet & Compton (2021)",
+       subtitle = "national ~333 m grid, IDW to ~100 m") +
+  theme(legend.position = "none")
+
+p_cgs <- map_layer(as_df(cgs_hull)) + depth_scale(shared_lim) +
+  labs(title = "CGS 2005 survey",
+       subtitle = "digitized isobaths, IDW to ~100 m")
+
+p_dw + p_cgs + plot_layout(nrow = 1)
+```
+
+The CGS panel looks flatter partly because it genuinely **is** capped at
+−95 m — the colour scale runs to −250 m to accommodate de Wet, and CGS can
+never reach the bottom of it.
+
+### 3.5 Where they disagree
+
+```{r}
+#| label: fig-difference
+#| fig-cap: "de Wet minus CGS, inside the CGS convex hull. Blue = de Wet reads deeper than CGS; red = shallower. The colour scale is clipped to the 2nd-98th percentile of the differences. Note that agreement is good inshore and breaks down along the offshore edge, where the shelf breaks away."
+#| fig-height: 8
+diff_r <- dewet_hull - cgs_hull
+names(diff_r) <- "diff_m"
+diff_df <- as_df(diff_r, "diff_m")
+
+lim <- max(abs(quantile(diff_df$diff_m, c(0.02, 0.98), na.rm = TRUE)))
+
+ggplot(diff_df, aes(lon, lat, fill = diff_m)) +
+  geom_raster() +
+  scale_fill_gradient2(low = "#2166ac", mid = "grey95", high = "#b2182b",
+                       midpoint = 0, limits = c(-lim, lim),
+                       oob = scales::squish, na.value = "white",
+                       name = "de Wet - CGS (m)") +
+  coord_fixed(ratio = ASPECT, expand = FALSE) +
+  labs(title = "Difference: de Wet minus CGS",
+       subtitle = "Negative (blue) = de Wet places the seafloor deeper",
+       x = NULL, y = NULL) +
+  theme(panel.grid = element_blank())
+```
+
+### 3.6 The numbers
+
+```{r}
+#| label: comparison-stats
+agreement <- function(d, label) {
+  e <- d$dewet - d$cgs
+  tibble::tibble(
+    zone        = label,
+    n           = nrow(d),
+    bias_m      = round(mean(e), 2),
+    median_m    = round(median(e), 2),
+    sd_m        = round(sd(e), 2),
+    mae_m       = round(mean(abs(e)), 2),
+    rmse_m      = round(sqrt(mean(e^2)), 2),
+    correlation = round(cor(d$dewet, d$cgs), 3)
+  )
+}
+
+bind_rows(
+  agreement(cmp, "Hull zone (all CGS-hull cells)"),
+  agreement(strict, sprintf("Strict zone (<= %d m from a CGS point)", NEAR_CGS_M)),
+  agreement(filter(strict, cgs > -90),
+            "Strict zone, above CGS's -95 m floor")
+) |> kable()
+```
+
+```{r}
+#| label: fig-scatter
+#| fig-cap: "Cell-by-cell agreement in the strict comparison zone. The dashed line is 1:1."
+#| fig-width: 7
+#| fig-height: 6.5
+ggplot(strict, aes(cgs, dewet)) +
+  geom_hex(bins = 60) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey20") +
+  scale_fill_viridis_c(option = "rocket", direction = -1, trans = "log10",
+                       name = "cells") +
+  coord_fixed() +
+  labs(title = sprintf("de Wet vs CGS, within %d m of a CGS point", NEAR_CGS_M),
+       x = "CGS depth (m)", y = "de Wet depth (m)")
+```
+
+```{r}
+#| label: fig-error-by-depth
+#| fig-cap: "Disagreement as a function of CGS depth. The two sources part company as the seafloor steepens."
+#| fig-height: 4.5
+strict |>
+  mutate(band = cut(cgs, breaks = seq(-100, 0, by = 10), dig.lab = 4)) |>
+  filter(!is.na(band)) |>
+  ggplot(aes(band, dewet - cgs)) +
+  geom_hline(yintercept = 0, colour = "grey40") +
+  geom_boxplot(outlier.size = 0.3, fill = "#9ecae1") +
+  labs(title = "de Wet - CGS by CGS depth band",
+       x = "CGS depth band (m)", y = "de Wet - CGS (m)") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+## 4. Verdict
+
+```{r}
+#| label: verdict-numbers
+#| echo: false
+s <- agreement(strict, "strict")
+h <- agreement(cmp, "hull")
+```
+
+Over the strict comparison zone the two sources correlate at
+**`r s$correlation`** — de Wet gets the *shape* of the shelf substantially
+right. But it carries a bias of **`r s$bias_m` m** (it places the seafloor
+deeper than CGS does) and an RMSE of **`r s$rmse_m` m**; widen to the full
+hull, where CGS control thins out, and RMSE degrades to
+**`r h$rmse_m` m**.
+
+That pattern is exactly what the earlier ATL24 evaluation predicted, and it
+is a resolution problem rather than a registration problem:
+
+- a ~333 m cell straddling the shelf break averages reef and canyon into a
+  single number, and the canyon dominates — hence the consistent
+  deeper-than-CGS bias,
+- the disagreement grows with depth (section 3.6) because that is where the
+  terrain steepens and cell-averaging bites hardest,
+- and no amount of interpolation in section 2 repairs any of this, because
+  the information was lost at acquisition, not at gridding.
+
+**Conclusion, unchanged from the earlier evaluation:** de Wet & Compton is a
+legitimate regional-context dataset and a reasonable sanity check on the
+large-scale shape of the shelf, but it is **not** a depth source for
+reef-scale work in this AOI, and it stays un-integrated. The CGS survey
+remains the better of the two here — at the cost of stopping at −95 m and
+covering only a strip of the AOI.
+
+```{r}
+#| label: session
+#| code-fold: true
+sessionInfo()
+```

@@ -86,25 +86,66 @@ Sources: see the linked references in the session summary.
 - SA Navy Hydrographic Office charts — commercial only, violates $0 budget.
 - iSimangaliso Wetland Park downloads — visitor PDF maps only, no GIS data.
 
-## Session 2026-07-09 addendum #2 — six papers reviewed (see reports/paper_review_2026-07-09.md)
+## Session 2026-07-10 addendum — alternative data TYPES beyond bathymetry surveys (not just more sources)
 
-### Best new lead: real multibeam data exists, held by named contacts
-- **Green, A.N. (2009) PhD thesis** (UKZN) confirms a **Reson Seabat 8111 multibeam survey, 392 km²,
-  29-838 m depth, ~1 m resolution**, covering Leven Point→Island Rock (essentially the whole AOI's
-  canyon system) — but raw SEG-Y/grid data was explicitly withheld from the thesis (Appendix 4).
-  Contacts to chase: **Peter Ramsay, Marine GeoSolutions (Pty) Ltd** (physically collected the data,
-  106 Clark Road, Glenwood, Durban 4001); **Dr Andrew Green** (greena1@ukzn.ac.za, PI); **Council for
-  Geoscience Marine Geoscience Unit** (Private Bag X112, Pretoria — co-funded, same institution as
-  the already-integrated 2005 CGS survey).
-- **Salzmann (2013) MSc thesis** independently corroborates: Green's group holds data over Mabibi/
-  Sodwana/Diepgat/Leadsman/Leven canyons specifically.
+### ★★ Top new lead: S2Shores wave-kinematics bathymetry — different physics, runs on data we already have
+`github.com/CNES/S2Shores` (CNES/LEGOS/SHOM, Apache-2.0, pip/conda-installable Python). Derives depth
+from wave dispersion (celerity/wavelength via Radon-transform/FFT on paired Sentinel-2 frames), NOT
+light penetration — a completely different signal than our optical SDB, so it doesn't share the same
+failure mode. Runs directly on Sentinel-2 L1C `.SAFE` products (we already pull these), takes a
+`--roi_file` geojson to clip to an AOI (our `config/aoi.geojson` works as-is), needs no login, no new
+imagery, no paid tier. Just published in *Scientific Data* (Dec 2025) with a companion global 1 km
+product: validated RMSE 2-5 m specifically in the 10-40 m band (our exact 15-25 m failure zone),
+reaching up to 60 m in energetic coasts. Caveats: the published global grid is only 1 km resolution
+(too coarse for reef-scale detail — would only help as a coarse cross-check/bias-correction reference,
+same role Copernicus `phy_wk` was meant to play and failed at); running the actual S2Shores *toolbox*
+ourselves on our own 10 m Sentinel-2 scenes could in principle do much better, but needs real testing
+(wave signal must be visible in our specific scenes/swell conditions; not guaranteed to work at Sodwana,
+which is a fairly sheltered/coral-fringed bay with limited long-swell penetration compared to open
+energetic coasts like the paper's validation sites). Flagged as a bounded `sdb-modeler` iteration
+candidate for a future session, same exit criteria as the accuracy loop (pass → wire in + document;
+partial or no improvement → report honestly, discard or keep as reference only).
 
-### Reference-only (real canyon numbers, no digital grid)
-- **Ramsay (1991) PhD thesis** — canyon table: Wright Canyon to −453 m, White Sands Canyon to
-  −353 m, Jesser/Beacon canyons with gradient/orientation data. 1991-era Surfer map, no digital
-  soundings found; GPS accuracy ~48 m error (era-appropriate, too coarse to fuse as-is).
-- **Ramsay (1994) Marine Geology paper** — paywalled, abstract only; condensed version of the above.
+## Session 2026-07-10 addendum #2 — open-source PROCESSING tools (not new data, better use of what we have)
 
-### Out of scope
-- **Miller (1998) MSc thesis** — Lake Sibaya is an inland freshwater lake outside the ocean AOI.
-  Dropped as a primary source; only useful as a citation pointing back to Ramsay 1991/1996/1997.
+### ★★★ Top find: Bathymetrix-AI (github.com/Nasef2017/Bathymetrix-AI, Apache-2.0, Zenodo-citable)
+A QGIS/Python toolkit that runs almost exactly our own stack — Sentinel-2 + ICESat-2 ATL24 via
+`sliderule`/`icepyx` (same libraries we already use) — through a 4-phase pipeline: (1) sun-glint
+removal (Hedley et al. 2005, the same standard reference our custom deglinting should be checked
+against) + Otsu water masking + Stumpf log-ratio features; (2) RANSAC-based robust filtering of
+ICESat-2 training photons (removes outliers before training, rather than trusting all ATL24 points
+equally); (3) AutoML benchmark across 11 regression models (not just XGBoost) scored on R²/RMSE/wMAPE;
+(4) **residual-based spatial stacking via k-NN** — interpolating the model's own prediction errors
+and using them to correct the final depth map. Phase 4 is *exactly* the "residual kriging on top of
+the existing SDB model" idea already recommended in `reports/ml_spline_fusion_feasibility_2026-07-09.md`
+as a future bounded iteration — someone has already built and shipped it (v4.8, May 2026, 15 releases,
+actively maintained). Pure pip-installable Python dependencies (`sliderule icepyx geopandas numpy
+pandas rasterio scikit-learn scipy` etc.), no new data or cost. Worth a bounded trial: run its
+pipeline (or port just the RANSAC-filter + residual-stacking phases into our own script 04/05) against
+our held-out ATL24 tracks and compare honestly against the current 1.35 m / 4.90 m baseline.
+
+### Other real, usable finds
+- **ACOLITE** (`github.com/acolite/acolite`, RBINS, GPL-3.0) — the standard, widely-cited open-source
+  atmospheric + sun-glint correction tool for Sentinel-2/Landsat over water (same Hedley et al. 2005
+  glint algorithm Bathymetrix-AI cites). Could replace or validate our own custom deglinting step in
+  script 03 with a peer-reviewed, actively maintained implementation instead of bespoke code.
+- **PyKrige / GSTools / Verde** (GeoStat-Framework ecosystem, pure Python, mature, pip-installable) —
+  proper variogram-based kriging/gridding libraries. Directly relevant to the CGS isobath interpolation
+  problem already diagnosed as broken (`scipy.griddata` produced a spurious +28 m shift, see the
+  2026-07-09 CGS isobath Gotcha) — a real geostatistical library is the textbook-correct fix, and the
+  same library could implement the residual-correction idea in #1 above using an established,
+  tested method instead of raw `RBFInterpolator`/`GaussianProcessRegressor`.
+- **S2Shores** (already flagged 2026-07-10 earlier this session) — belongs in this same category:
+  an open-source tool to process our existing Sentinel-2 imagery differently (wave kinematics),
+  not a new data source.
+
+### Reference only — already effectively superseded by what we use
+- **C-SHELPh / OpenOceans++ / CoastNet / BathyPathFinder** (the individual ICESat-2 photon
+  classifiers, some with standalone GitHub/PyPI packages e.g. `cshelph`) — important context: these
+  are literally the same algorithms NASA's official ATL24 product already runs as an ensemble and
+  reconciles into a consensus result (confirmed via the ATL24 ATBD and SlideRule docs). Running one
+  of them standalone on raw ATL03 wouldn't obviously beat the official ensemble product we already
+  pull; the only plausible upside is recovering a few extra marginal photons for QA, not a clear
+  accuracy win. Lower priority than the four above.
+- **SDB GUI, SDBCNN** (smaller individual GitHub repos for SDB via GUI / CNN) — real projects, but
+  less mature and less matched to our exact stack than Bathymetrix-AI; not pursued further.

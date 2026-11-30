@@ -1,0 +1,890 @@
+---
+title: "CGS Bathymetric Survey — Kriging vs. RBF"
+subtitle: "Variogram modelling (incl. anisotropy), ordinary & universal kriging vs. radial basis function interpolation, cross-validated — checked against held-out ICESat-2 lidar, with CGS substrate geology draped on the 3D surface (Sodwana Bay AOI)"
+format:
+  html:
+    toc: true
+    code-fold: show
+    embed-resources: true
+    fig-width: 8
+    fig-height: 8
+execute:
+  warning: false
+---
+
+## What this notebook does
+
+This krige's the **Council for Geoscience (CGS) 2005 survey** bathymetry —
+not the Garmin echosounder data. The CGS points come from
+`pipeline/09_ingest_cgs.py` densifying the survey's own digitized isobath
+contours (`data/geology/cgs_bathymetry_sodwana.gpkg`) into regularly-spaced
+points at ~20 m along each contour line, already exported to
+`data/raw/cgs_isobath_points_4326.csv`. That's a meaningfully different kind
+of input than the Garmin sonar pings: it's professionally surveyed and
+digitized (not raw noisy pings needing despiking), but every point sits
+*exactly on* a contour line, so points along the same contour share the
+exact same depth by construction — 20 discrete depth levels, 0 to -95 m in
+5 m steps, confirmed below. That has real consequences for how the
+variogram behaves and is called out explicitly where it matters.
+
+Steps:
+
+1. load the CGS isobath points and confirm the contour structure,
+2. project to UTM (kriging needs real distances, not degrees),
+3. fit an empirical variogram + auto-fit a model (nugget, sill, range),
+4. check directional anisotropy — expected to matter *more* here than for
+   scattered soundings, precisely because points are contour-aligned — and
+   fit an anisotropic variogram model,
+5. fit a universal-kriging trend surface for the offshore-deepening gradient,
+6. cross-validate ordinary kriging, anisotropic ordinary kriging, universal
+   kriging, IDW, **and radial basis function interpolation** (a thin-plate
+   spline — a different family of interpolator entirely: an exact/near-exact
+   surface fit rather than a statistical best-linear-unbiased-predictor)
+   against each other, and build the full grid with whichever wins,
+7. **validate the winning surface against held-out ICESat-2 ATL24 lidar** —
+   the same independent depths the main Python pipeline validates its
+   satellite-derived-bathymetry model against — so this isn't just a
+   technique demo, it's a real answer to "how good is an interpolated CGS
+   surface, on this project's own accuracy gates?",
+8. optionally check it against Euan's own GPS ground-truth points too,
+9. map the result as filled contours, a heatmap, an interactive 3D surface
+   coloured by CGS substrate geology — with a visual-only relief exaggeration
+   on Reef/Prominent Reef polygons, edge-smoothed so it reads as terrain
+   rather than a blocky polygon overlay, plus etched 5 m depth contours and
+   some lighting/camera polish (see that section for exactly what this does
+   and doesn't mean) — and an interactive slippy map (with the validation
+   points from the two steps above overlaid, coloured by residual), and
+10. zoom in on the shallow reef.
+
+**Elevation convention**, same as everywhere else in this project: `depth_m`
+is negative metres, seafloor below datum. A positive value would mean land
+or an error.
+
+::: {.callout-note}
+This is the CGS survey's own depth values, not fused with ATL24, SDB, or
+Garmin. Per this project's honesty rule ("never interpolate detail the data
+doesn't support"), treat everything *between* the survey's real 5 m contour
+lines as this notebook's geostatistical *estimate*, not as additional
+surveyed precision — kriging is an honest way to interpolate, but it doesn't
+manufacture resolution the 2005 survey didn't have.
+:::
+
+## 0. Setup
+
+```{r}
+#| label: setup
+#| message: false
+# install.packages(c("readr", "dplyr", "sf", "sp", "stars", "gstat", "automap",
+#                     "terra", "raster", "fields", "ggplot2", "plotly", "leaflet",
+#                     "arrow", "yaml", "knitr"))
+library(readr)
+library(dplyr)
+library(sf)
+library(sp)         # legacy Spatial* classes — automap and krige.cv still lean on these
+library(stars)       # raster-cube grid used for the main kriging prediction
+library(gstat)       # variograms + kriging
+library(automap)     # automatic variogram model fitting + anisotropy estimation
+library(terra)        # GeoTIFF export + raster conversion for leaflet
+library(fields)       # image.plot() for mapping, and fastTps() for RBF (thin-plate spline) interpolation
+library(ggplot2)
+library(plotly)       # interactive 3D surface
+library(leaflet)      # interactive slippy map
+library(arrow)         # reads the ATL24 holdout .parquet used for validation
+library(yaml)          # reads config/params.yaml so the accuracy gates aren't re-hardcoded here
+library(knitr)
+
+# ---- parameters you'll want to tweak ----
+CGS_CSV <- "../data/raw/cgs_isobath_points_4326.csv"         # lon, lat, depth_m — CGS 2005 survey isobaths
+ATL24_HOLDOUT_PARQUET <- "../data/raw/atl24_holdout.parquet" # independent lidar, NEVER used to fit anything below
+GPS_GROUND_TRUTH_CSV <- "../data/ground_truth/gps_points.csv" # Euan's points — validation only, optional
+GEOLOGY_GPKG <- "../data/geology/cgs_geology_sodwana.gpkg"    # CGS substrate polygons, draped on the 3D map
+PARAMS_YAML <- "../config/params.yaml"
+
+UTM_EPSG <- 32736  # WGS84 / UTM zone 36S — correct metric CRS for this AOI (32.6-32.8 E, -27.3 to -27.6 lat)
+
+GRID_RES_M <- 30           # final kriged grid cell size, metres. CGS isobaths are natively digitized at
+                            # ~20 m point spacing (see CLAUDE.md's Gotchas) so this is close to, not finer
+                            # than, the source's own resolution — raise it if this runs too slowly on your machine
+VARIOGRAM_SAMPLE_N <- 8000 # points used to fit the empirical variogram — plenty for a stable fit, keeps it fast
+CV_SAMPLE_N <- 4000        # points used for the cross-validation comparison
+CV_NFOLD <- 10             # k-fold cross-validation folds
+KRIGE_NMAX <- 40           # local kriging neighbourhood size (moving-window kriging, scales to any dataset size)
+
+REEF_DEPTH_M <- 50         # shallow-reef zoom cutoff, matches the Garmin walkthrough notebooks
+REEF_CONTOUR_STEP_M <- 1
+REEF_LINE_STEP_M <- 5
+
+GEOLOGY_SMOOTH_WINDOW_CELLS <- 3  # odd integer, box-average window (in grid cells) that softens the hard
+                                   # polygon-boundary edges on the 3D geology overlay in section 10c - both
+                                   # the substrate colour and the reef relief bump are smoothed with this
+                                   # same window. Larger = smoother edges but more blurred-out fine reef
+                                   # patches; 3 is a light touch, kept small deliberately to preserve detail
+Z_ASPECT_RATIO <- 0.3             # 3D plot's vertical exaggeration (plotly aspectratio$z) - raise this to
+                                   # push the reef structure further; independent of, and stacks with, the
+                                   # +1m/+2m substrate relief bump below
+
+OUT_DIR <- "output"
+dir.create(OUT_DIR, showWarnings = FALSE)
+
+params <- yaml::read_yaml(PARAMS_YAML)
+GATE_0_15 <- params$gates$rmse_0_15m_max     # metres, project's own accuracy gate — do not edit here, edit params.yaml
+GATE_15_25 <- params$gates$rmse_15_25m_max
+BAND_EDGES <- as.numeric(unlist(params$gates$depth_bands_m))  # e.g. 0,5,10,15,20,25,30 m of depth magnitude
+
+if (!file.exists(CGS_CSV)) {
+  stop(sprintf("Can't find %s. Run this notebook from `notebooks/`, next to `data/`.", CGS_CSV))
+}
+```
+
+## 1. Load the CGS isobath points
+
+```{r}
+#| label: load
+cgs <- read_csv(CGS_CSV, col_types = cols(lon = col_double(), lat = col_double(), depth_m = col_double())) %>%
+  distinct(lon, lat, .keep_all = TRUE)  # safety net against any exact-coincident points; shouldn't drop much
+
+cat(sprintf("%s CGS isobath points\n", format(nrow(cgs), big.mark = ",")))
+cat(sprintf("depth range: %.0f m to %.0f m\n", min(cgs$depth_m), max(cgs$depth_m)))
+
+depth_levels <- sort(unique(round(cgs$depth_m, 1)))
+cat(sprintf("%d distinct depth values: %s\n", length(depth_levels), paste(depth_levels, collapse = ", ")))
+```
+
+```{r}
+#| label: raw-scatter
+#| fig-width: 8
+#| fig-height: 8
+plot(cgs$lon, cgs$lat, col = hcl.colors(20, "viridis")[cut(cgs$depth_m, 20, labels = FALSE)],
+     pch = 16, cex = 0.25, asp = 1, xlab = "lon", ylab = "lat",
+     main = "CGS isobath points — coloured by depth")
+```
+
+::: {.callout-note}
+Unlike a scatter of sonar pings, these points visibly trace out contour
+lines — you can see the individual isobaths in the plot above. That's the
+key structural fact this notebook's variogram section works around: two
+points a few metres apart *along the same contour* have **identical** depth
+by construction, while two points a few metres apart *across* a tightly-spaced
+group of contours (e.g. near a canyon edge) can differ by many metres. A
+plain isotropic variogram, which only looks at distance and ignores
+direction, will blend these two very different behaviours together.
+:::
+
+## 2. Project to a metric CRS
+
+```{r}
+#| label: project
+cgs_sf <- st_as_sf(cgs, coords = c("lon", "lat"), crs = 4326) %>%
+  st_transform(UTM_EPSG) %>%
+  mutate(X = st_coordinates(.)[, 1], Y = st_coordinates(.)[, 2])
+
+cat(sprintf("projected to EPSG:%d — extent %.0f x %.0f m\n",
+            UTM_EPSG, diff(range(cgs_sf$X)), diff(range(cgs_sf$Y))))
+
+# automap / krige.cv still lean on the classic sp interface — build that once, here
+cgs_sp <- as(cgs_sf, "Spatial")
+```
+
+## 3. Empirical variogram + automatic model fitting (isotropic baseline)
+
+```{r}
+#| label: variogram-ok
+set.seed(0)
+vgm_sample <- cgs_sp[sample(nrow(cgs_sp), min(VARIOGRAM_SAMPLE_N, nrow(cgs_sp))), ]
+
+emp_ok <- variogram(depth_m ~ 1, vgm_sample)
+fit_ok <- autofitVariogram(depth_m ~ 1, vgm_sample)
+vgm_ok <- fit_ok$var_model
+
+print(vgm_ok)
+cat(sprintf("\nautomap sum-of-squares error for this fit: %.4f\n", fit_ok$sserr))
+
+line_ok <- variogramLine(vgm_ok, maxdist = max(emp_ok$dist))
+ggplot() +
+  geom_point(data = emp_ok, aes(dist, gamma), size = 2, color = "steelblue4") +
+  geom_line(data = line_ok, aes(dist, gamma), color = "firebrick", linewidth = 1) +
+  labs(title = "Empirical variogram + automap-fitted model (isotropic)",
+       x = "distance (m)", y = "semivariance") +
+  theme_minimal()
+```
+
+::: {.callout-note}
+The **nugget** here (y-intercept) is a genuine diagnostic for this dataset:
+because many nearby point pairs sit on the *same* contour (zero depth
+difference), the isotropic empirical variogram at short lags mixes those
+in with genuinely differing near-contour-boundary pairs, which tends to
+understate the true nugget in any one direction. The directional check
+next section is the fix.
+:::
+
+## 4. Directional variograms + anisotropy
+
+```{r}
+#| label: variogram-directional
+#| fig-width: 8
+#| fig-height: 6
+plot(variogram(depth_m ~ 1, vgm_sample, alpha = c(0, 45, 90, 135)),
+     main = "Directional variograms (0°/45°/90°/135° from north)")
+```
+
+Given the contour-line structure described above, a real difference between
+these four panels is expected here, not just possible. Rather than lean on a
+separate package's automatic anisotropy estimator (a first pass at this used
+`intamap::estimateAnisotropy()` — it turns out to live in `intamap`, not
+`automap`, *and* its `ratio` is defined as the inverse of `gstat::vgm()`'s
+own convention, exactly the kind of easy-to-get-backwards mismatch that's
+better off avoided than silently mis-applied), this grid-searches a small
+set of candidate `(angle, ratio)` pairs directly in `gstat`'s own `anis=`
+convention and picks whichever minimises cross-validated RMSE — the same
+"measure it, don't assume it" approach as the rest of this notebook, and one
+that only touches `gstat` functions already in use elsewhere here.
+
+```{r}
+#| label: estimate-anisotropy
+# pull the nugget and the main structured component out of the isotropic fit above,
+# robust to whichever row order automap returned them in
+get_nugget <- function(v) { n <- v$psill[v$model == "Nug"]; if (length(n) == 0) 0 else n[1] }
+get_main   <- function(v) { v[v$model != "Nug", , drop = FALSE][1, ] }
+
+nug_ok  <- get_nugget(vgm_ok)
+main_ok <- get_main(vgm_ok)
+
+set.seed(2)
+aniso_cv_data <- cgs_sp[sample(nrow(cgs_sp), min(CV_SAMPLE_N, nrow(cgs_sp))), ]
+
+# ratio 1.0 (isotropic) is included deliberately, as the baseline every other row is measured against
+aniso_candidates <- expand.grid(angle = c(0, 45, 90, 135), ratio = c(0.3, 0.5, 0.7, 1.0))
+aniso_candidates$RMSE_m <- NA_real_
+
+for (i in seq_len(nrow(aniso_candidates))) {
+  v_i <- vgm(psill = main_ok$psill, model = as.character(main_ok$model), range = main_ok$range,
+             nugget = nug_ok, anis = c(aniso_candidates$angle[i], aniso_candidates$ratio[i]))
+  cv_i <- tryCatch(krige.cv(depth_m ~ 1, aniso_cv_data, model = v_i, nmax = KRIGE_NMAX, nfold = CV_NFOLD),
+                    error = function(e) NULL)
+  aniso_candidates$RMSE_m[i] <- if (is.null(cv_i)) NA_real_ else sqrt(mean(cv_i$residual^2))
+}
+
+kable(aniso_candidates[order(aniso_candidates$RMSE_m), ], digits = 3,
+      caption = "Anisotropy grid search, sorted best first (ratio 1.0 = isotropic reference)")
+
+best_aniso <- aniso_candidates[which.min(aniso_candidates$RMSE_m), ]
+vgm_ok_aniso <- vgm(psill = main_ok$psill, model = as.character(main_ok$model), range = main_ok$range,
+                     nugget = nug_ok, anis = c(best_aniso$angle, best_aniso$ratio))
+cat(sprintf("\nbest anisotropy: angle %.0f°, ratio %.2f -> RMSE %.3f m\n",
+            best_aniso$angle, best_aniso$ratio, best_aniso$RMSE_m))
+print(vgm_ok_aniso)
+```
+
+A best ratio well below 1.0 confirms meaningful anisotropy (depth varies
+faster in one direction than the perpendicular one) — expected here given
+the contour structure. If ratio 1.0 (isotropic) wins the grid search
+instead, that's a real result too, not a failure of the method — it means
+this particular fit doesn't reward directional weighting at the angles and
+ratios tried, and the isotropic model in the cross-validation table below
+should simply win.
+
+## 5. Universal kriging: a trend surface for the offshore gradient
+
+```{r}
+#| label: variogram-uk
+emp_uk <- variogram(depth_m ~ X + Y + I(X^2) + I(Y^2) + I(X * Y), vgm_sample)
+fit_uk <- autofitVariogram(depth_m ~ X + Y + I(X^2) + I(Y^2) + I(X * Y), vgm_sample)
+vgm_uk <- fit_uk$var_model
+
+print(vgm_uk)
+
+line_uk <- variogramLine(vgm_uk, maxdist = max(emp_uk$dist))
+ggplot() +
+  geom_point(data = emp_uk, aes(dist, gamma), size = 2, color = "steelblue4") +
+  geom_line(data = line_uk, aes(dist, gamma), color = "firebrick", linewidth = 1) +
+  labs(title = "Empirical variogram + automap-fitted model (universal kriging residuals)",
+       x = "distance (m)", y = "semivariance") +
+  theme_minimal()
+```
+
+## 6. Cross-validation: OK vs. anisotropic OK vs. UK vs. IDW vs. RBF
+
+```{r}
+#| label: cross-validate
+set.seed(1)
+cv_data <- cgs_sp[sample(nrow(cgs_sp), min(CV_SAMPLE_N, nrow(cgs_sp))), ]
+
+cv_ok       <- krige.cv(depth_m ~ 1, cv_data, model = vgm_ok, nmax = KRIGE_NMAX, nfold = CV_NFOLD)
+cv_ok_aniso <- krige.cv(depth_m ~ 1, cv_data, model = vgm_ok_aniso, nmax = KRIGE_NMAX, nfold = CV_NFOLD)
+cv_uk       <- krige.cv(depth_m ~ X + Y + I(X^2) + I(Y^2) + I(X * Y), cv_data, model = vgm_uk,
+                         nmax = KRIGE_NMAX, nfold = CV_NFOLD)
+cv_idw      <- krige.cv(depth_m ~ 1, cv_data, nfold = CV_NFOLD)  # no model given -> gstat defaults to IDW
+
+rmse <- function(x) sqrt(mean(x$residual^2))
+mae  <- function(x) mean(abs(x$residual))
+bias <- function(x) mean(x$residual)  # gstat's krige.cv: residual = observed - predicted
+
+cv_table <- data.frame(
+  code   = c("ok", "ok_aniso", "uk", "idw"),
+  method = c("Ordinary kriging (isotropic)", "Ordinary kriging (anisotropic)",
+             "Universal kriging (quadratic trend)", "Inverse distance weighting"),
+  RMSE_m = c(rmse(cv_ok), rmse(cv_ok_aniso), rmse(cv_uk), rmse(cv_idw)),
+  MAE_m  = c(mae(cv_ok), mae(cv_ok_aniso), mae(cv_uk), mae(cv_idw)),
+  Bias_m = c(bias(cv_ok), bias(cv_ok_aniso), bias(cv_uk), bias(cv_idw))
+)
+```
+
+`fields::fastTps()` is a compactly-supported approximation to the thin-plate
+spline — a specific, very standard form of radial basis function
+interpolation, chosen here over a free-shape-parameter kernel like
+multiquadric or Gaussian RBF because it needs no hand-tuned shape parameter
+(those are notoriously sensitive to one, and this notebook can't sit next to
+you and eyeball whether a guessed value looks right). Its one real parameter
+— the compact-support radius, `aRange` — is set from the variogram's own
+fitted range (`main_ok$range`, from section 4) rather than a separately
+guessed number, so it's data-driven the same way everything else here is.
+`krige.cv()` doesn't work on it (it's not a `gstat` object), so this runs its
+own manual k-fold loop for a fair, same-folds-in-spirit comparison.
+
+```{r}
+#| label: cross-validate-rbf
+set.seed(3)
+rbf_arange <- main_ok$range
+coords_cv <- sp::coordinates(cv_data)
+z_cv <- cv_data$depth_m
+rbf_folds <- sample(rep(seq_len(CV_NFOLD), length.out = nrow(cv_data)))
+rbf_resid <- rep(NA_real_, nrow(cv_data))
+
+for (k in seq_len(CV_NFOLD)) {
+  test_idx <- which(rbf_folds == k)
+  train_idx <- which(rbf_folds != k)
+  fit_k <- fastTps(coords_cv[train_idx, , drop = FALSE], z_cv[train_idx], aRange = rbf_arange)
+  rbf_resid[test_idx] <- z_cv[test_idx] - as.numeric(predict(fit_k, xnew = coords_cv[test_idx, , drop = FALSE]))
+}
+
+cv_table <- rbind(cv_table, data.frame(
+  code = "rbf", method = "Radial basis function (thin-plate spline)",
+  RMSE_m = sqrt(mean(rbf_resid^2)), MAE_m = mean(abs(rbf_resid)), Bias_m = mean(rbf_resid)
+))
+
+kable(cv_table[, c("method", "RMSE_m", "MAE_m", "Bias_m")], digits = 3,
+      caption = "Cross-validated accuracy, all five methods (bias: observed - predicted)")
+
+best_code <- cv_table$code[which.min(cv_table$RMSE_m)]
+cat(sprintf("\nBest cross-validated method: %s (RMSE %.3f m) -> used for the full grid below\n",
+            cv_table$method[cv_table$code == best_code], min(cv_table$RMSE_m)))
+```
+
+::: {.callout-note}
+Kriging and RBF interpolation answer different questions even when their
+numbers come out close: kriging is a statistical predictor built from the
+data's own measured spatial correlation (and gives you the uncertainty map
+in section 10a for free); a thin-plate spline instead finds the smoothest
+possible surface passing at or near every point, with no reference to a
+correlation structure and no native prediction variance. A close RMSE
+between the two isn't a coincidence to explain away — on data this regularly
+sampled (~20 m along-contour spacing), both are legitimately answering "what
+does the smoothest surface consistent with these points look like" in
+different but converging ways. Which one you'd reach for elsewhere depends
+on what you need out of it: an honest uncertainty map -> kriging; a fast,
+tuning-light default -> RBF.
+:::
+
+## 7. Full-grid prediction
+
+The grid is built as a `stars` raster over the data's own extent, and filled
+with whichever method won the cross-validation above (including RBF now) —
+this notebook doesn't assume kriging, anisotropy, or a trend is
+automatically the right call; it measures it. Kriging and RBF need
+different code paths here (one predicts onto a `stars` grid via `gstat`,
+the other via `fields::predict()` at explicit coordinates), so this also
+defines a single `predict_at()` helper used by every later section that
+needs a prediction at an arbitrary point — sections 8 and 9 don't need to
+know or care which method actually won.
+
+```{r}
+#| label: full-grid
+grd <- st_as_stars(st_bbox(cgs_sf), dx = GRID_RES_M, dy = GRID_RES_M)
+
+# add X, Y as explicit per-cell attributes so the universal-kriging trend formula
+# (which references X, Y directly) has something to evaluate against on this grid too
+gx0 <- st_get_dimension_values(grd, "x")
+gy0 <- st_get_dimension_values(grd, "y")
+grd$X <- matrix(gx0, nrow = length(gx0), ncol = length(gy0))
+grd$Y <- matrix(gy0, nrow = length(gx0), ncol = length(gy0), byrow = TRUE)
+
+# stars grids are often stored north-to-south (y decreasing); flip to ascending y up
+# front, once, so every downstream base-R plotting call (image.plot, contour,
+# ggplot geom_raster) agrees on orientation without re-deriving this per method
+flip_needed <- is.unsorted(gy0)
+gx <- gx0
+gy <- if (flip_needed) rev(gy0) else gy0
+flip_mat <- function(M) if (flip_needed) M[, ncol(M):1, drop = FALSE] else M
+
+if (best_code == "rbf") {
+  coords_full <- sp::coordinates(cgs_sp)
+  rbf_fit <- fastTps(coords_full, cgs_sp$depth_m, aRange = rbf_arange)
+  newloc <- cbind(as.vector(grd$X), as.vector(grd$Y))
+  Zp <- flip_mat(matrix(as.numeric(predict(rbf_fit, xnew = newloc)), nrow = length(gx0), ncol = length(gy0)))
+  Zv <- matrix(NA_real_, length(gx), length(gy))
+  cat("RBF (thin-plate spline) won the cross-validation - it has no native prediction-variance the\n",
+      "way kriging does, so the uncertainty map/section below is skipped for this run.\n")
+  # matches the kriging path's natural behaviour of returning NA outside the grid's own
+  # bbox (fastTps()'s predict() would otherwise happily extrapolate anywhere, unbounded)
+  cgs_bbox <- st_bbox(cgs_sf)
+  predict_at <- function(pts_sf) {
+    xy <- st_coordinates(pts_sf)
+    out <- as.numeric(predict(rbf_fit, xnew = xy))
+    out[xy[, 1] < cgs_bbox["xmin"] | xy[, 1] > cgs_bbox["xmax"] |
+        xy[, 2] < cgs_bbox["ymin"] | xy[, 2] > cgs_bbox["ymax"]] <- NA_real_
+    out
+  }
+} else {
+  pred <- switch(best_code,
+    ok       = krige(depth_m ~ 1, cgs_sf, grd, model = vgm_ok, nmax = KRIGE_NMAX),
+    ok_aniso = krige(depth_m ~ 1, cgs_sf, grd, model = vgm_ok_aniso, nmax = KRIGE_NMAX),
+    uk       = krige(depth_m ~ X + Y + I(X^2) + I(Y^2) + I(X * Y), cgs_sf, grd, model = vgm_uk, nmax = KRIGE_NMAX),
+    idw      = krige(depth_m ~ 1, cgs_sf, grd, nmax = KRIGE_NMAX)
+  )
+  Zp <- flip_mat(pred[["var1.pred"]])
+  Zv <- flip_mat(pred[["var1.var"]])
+  predict_at <- function(pts_sf) st_extract(pred, pts_sf)$var1.pred
+}
+Zse <- sqrt(Zv)  # all-NA for this run if RBF won - guarded wherever it's plotted/exported below
+
+cat(sprintf("grid: %d x %d cells at %dm; depth range %.1f to %.1f m\n",
+            length(gx), length(gy), GRID_RES_M, min(Zp, na.rm = TRUE), max(Zp, na.rm = TRUE)))
+```
+
+## 8. Validation against held-out ICESat-2 ATL24 lidar
+
+This is the section that separates "a nice-looking kriged map" from "a map
+that measures up to this project's own accuracy gates." `data/raw/atl24_holdout.parquet`
+is the same held-out (by-track, never trained on) lidar the main Python
+pipeline validates its satellite-derived-bathymetry model against — using it
+here is the same honest comparison, just for the CGS-kriged surface instead.
+
+```{r}
+#| label: validate-atl24
+if (!file.exists(ATL24_HOLDOUT_PARQUET)) {
+  cat("ATL24 holdout parquet not found — skipping this validation section.\n")
+} else {
+  atl24 <- read_parquet(ATL24_HOLDOUT_PARQUET)
+  atl24_sf <- st_as_sf(atl24, coords = c("lon", "lat"), crs = 4326) %>% st_transform(UTM_EPSG)
+
+  atl24_valid <- atl24 %>%
+    mutate(pred = predict_at(atl24_sf), residual = depth_m - pred) %>%  # observed - predicted
+    filter(!is.na(pred))  # points outside the CGS point cloud's prediction extent -> no prediction to check
+
+  cat(sprintf("%d / %d ATL24 holdout points fall inside the kriged CGS surface\n",
+              nrow(atl24_valid), nrow(atl24)))
+
+  mag <- -atl24_valid$depth_m  # depth magnitude, for banding against the project's positive-metre band edges
+  band <- cut(mag, breaks = BAND_EDGES, right = FALSE, include.lowest = TRUE)
+
+  band_table <- atl24_valid %>%
+    mutate(band = band) %>%
+    filter(!is.na(band)) %>%
+    group_by(band) %>%
+    summarise(n = n(), RMSE_m = sqrt(mean(residual^2)), MAE_m = mean(abs(residual)),
+              Bias_m = mean(residual), .groups = "drop")
+  kable(band_table, digits = 3, caption = "CGS-kriged surface vs. held-out ATL24, by depth band")
+
+  mask_0_15 <- mag >= 0 & mag <= 15
+  mask_15_25 <- mag > 15 & mag <= 25
+  rmse_0_15 <- sqrt(mean(atl24_valid$residual[mask_0_15]^2))
+  rmse_15_25 <- sqrt(mean(atl24_valid$residual[mask_15_25]^2))
+
+  cat(sprintf("\n0-15 m band: RMSE %.2f m vs. gate %.1f m -> %s (n=%d)\n",
+              rmse_0_15, GATE_0_15, if (rmse_0_15 <= GATE_0_15) "PASS" else "FAIL", sum(mask_0_15)))
+  cat(sprintf("15-25 m band: RMSE %.2f m vs. gate %.1f m -> %s (n=%d)\n",
+              rmse_15_25, GATE_15_25, if (rmse_15_25 <= GATE_15_25) "PASS" else "FAIL", sum(mask_15_25)))
+  cat("\nfor reference, the project's own documented baselines (reports/accuracy_report.md,\n",
+      "CLAUDE.md Gotchas) are 0-15m ~1.35-1.51 m and 15-25m ~4.14-4.90 m for the SDB/fusion\n",
+      "models - this is a genuinely independent method on a different input dataset, not a\n",
+      "like-for-like rerun of that pipeline, so treat this as its own honest number rather\n",
+      "than a direct head-to-head.\n")
+}
+```
+
+::: {.callout-note}
+If the 15-25 m RMSE above comes out large, note this project already found
+(see `CLAUDE.md`'s 2026-07-09 Gotcha) that a **naive** `scipy.griddata`
+gridding of these same CGS isobaths needed a ~+28 m median shift to align
+with SDB in that band — a sign of a real datum or gridding artifact in that
+specific comparison, not necessarily in the CGS survey itself. Kriging is a
+better-founded interpolation method than nearest/linear griddata, but it
+cannot fix a systematic depth-datum offset if one exists — that would show
+up here as a large **Bias_m**, not just a large RMSE. Check the sign and
+size of the bias column above before concluding anything about the CGS
+survey's absolute accuracy.
+:::
+
+## 9. Optional: validate against Euan's GPS ground-truth points
+
+Same idea, using `data/ground_truth/gps_points.csv` — Euan's own ±10 cm
+points. **Validation only**, per this project's rule: never used to fit
+anything above. This section runs only if real points have replaced the
+placeholder example rows in that file.
+
+```{r}
+#| label: validate-gps
+gps_raw <- read_csv(GPS_GROUND_TRUTH_CSV, comment = "#",
+                     col_types = cols(name = col_character(), lat = col_double(),
+                                       lon = col_double(), depth_m = col_double(),
+                                       tide_note = col_character()))
+gps_real <- gps_raw %>% filter(!grepl("example", name, ignore.case = TRUE))
+
+if (nrow(gps_real) == 0) {
+  cat("gps_points.csv still only has the placeholder example rows - nothing to validate here yet.\n",
+      "Paste Euan's real GPS points into that file and re-run this chunk.\n")
+} else {
+  gps_sf <- st_as_sf(gps_real, coords = c("lon", "lat"), crs = 4326) %>% st_transform(UTM_EPSG)
+  gps_valid <- gps_real %>%
+    mutate(pred = predict_at(gps_sf), residual = depth_m - pred) %>%
+    filter(!is.na(pred))
+
+  cat(sprintf("%d / %d GPS ground-truth points fall inside the kriged CGS surface\n",
+              nrow(gps_valid), nrow(gps_real)))
+  kable(gps_valid %>% select(name, depth_m, pred, residual), digits = 2,
+        col.names = c("site", "observed depth (m)", "kriged prediction (m)", "residual (m)"))
+  cat(sprintf("\nRMSE vs GPS ground truth: %.2f m (n=%d)\n",
+              sqrt(mean(gps_valid$residual^2)), nrow(gps_valid)))
+}
+```
+
+## 10. Maps: contours, heatmap, 3D, and an interactive slippy map
+
+### 10a. Filled contour map + uncertainty (kriging only)
+
+```{r}
+#| label: contour-depth
+#| fig-width: 8
+#| fig-height: 9
+levels_line <- seq(floor(min(Zp, na.rm = TRUE) / 10) * 10, 0, 10)
+
+out_png <- file.path(OUT_DIR, "cgs_depth_contours.png")
+png(out_png, width = 900, height = 1000, res = 110)
+image.plot(gx, gy, Zp, col = hcl.colors(30, "viridis"), useRaster = TRUE, asp = 1,
+           xlab = "UTM easting (m)", ylab = "UTM northing (m)",
+           main = sprintf("CGS bathymetry - Sodwana Bay AOI (%s)", cv_table$method[cv_table$code == best_code]),
+           legend.lab = "depth (m, chart datum)")
+contour(gx, gy, Zp, add = TRUE, levels = levels_line, labcex = 0.7, col = "black", lwd = 0.5)
+invisible(dev.off())
+knitr::include_graphics(out_png)
+```
+
+```{r}
+#| label: contour-uncertainty
+#| fig-width: 8
+#| fig-height: 9
+if (best_code == "rbf") {
+  cat("RBF won the comparison in section 6 - it has no native prediction-variance the way\n",
+      "kriging does, so there's no uncertainty map for this run. Re-run with a kriging method\n",
+      "favoured (or just look at whichever kriging variant scored second in the cv_table above)\n",
+      "if you want to see this panel.\n")
+} else {
+  out_png_se <- file.path(OUT_DIR, "cgs_kriged_uncertainty.png")
+  png(out_png_se, width = 900, height = 1000, res = 110)
+  image.plot(gx, gy, Zse, col = hcl.colors(30, "inferno"), useRaster = TRUE, asp = 1,
+             xlab = "UTM easting (m)", ylab = "UTM northing (m)",
+             main = "Kriging uncertainty (standard error)",
+             legend.lab = "SE (m)")
+  invisible(dev.off())
+  knitr::include_graphics(out_png_se)
+}
+```
+
+Bright bands of higher uncertainty should track the gaps *between* isobath
+contours, and shrink right where a contour line runs through — a sanity
+check that the model is behaving the way this specific data should make it
+behave.
+
+### 10b. `ggplot2` heatmap
+
+```{r}
+#| label: ggplot-heatmap
+#| fig-width: 8
+#| fig-height: 9
+grid_df <- expand.grid(x = gx, y = gy)
+grid_df$depth <- as.vector(Zp)
+
+ggplot(grid_df, aes(x, y, fill = depth)) +
+  geom_raster() +
+  geom_contour(aes(z = depth), color = "white", linewidth = 0.2, bins = 19, na.rm = TRUE) +
+  scale_fill_viridis_c(name = "depth (m)", na.value = "grey85") +
+  coord_equal() +
+  labs(title = "CGS depth heatmap", x = "UTM easting (m)", y = "UTM northing (m)") +
+  theme_minimal()
+```
+
+### 10c. Interactive 3D surface, coloured by CGS substrate geology
+
+Two independent CGS datasets, shown together on one surface: **height** is
+the depth field from section 7 (whichever method won), and **colour** is
+the CGS substrate classification (`data/geology/cgs_geology_sodwana.gpkg`)
+draped onto it via plotly's `surfacecolor`, not derived from the depth
+values at all. As asked, `Reef` polygons get their displayed height raised
+(shallower) by 1 m and `Prominent Reef` by 2 m — **for this plot only**, as
+a visual relief exaggeration so reef structure actually reads at a vertical
+scale that spans a 0-95 m AOI; every other figure, export, and validation
+number in this notebook uses the unmodified surface.
+
+The raw polygon join below is categorical and lines up exactly with the
+survey's own polygon boundaries — at `GRID_RES_M` resolution that reads as
+hard, blocky edges, both in the substrate colour and (worse) as literal
+vertical cliffs in the relief bump wherever a Reef/Prominent Reef boundary
+crosses the grid. Both are softened here the same way: `GEOLOGY_SMOOTH_WINDOW_CELLS`
+box-averages the *categorical* class and the *relief bump amount* over their
+immediate neighbours, turning both into continuous fields — so the colour
+blends smoothly between adjacent substrate classes and the bump tapers back
+to 0 m over a short distance instead of stopping dead at the polygon edge.
+It's a small, local window (3 cells ≈ 90 m at the default `GRID_RES_M`), so
+individual reef patches keep their shape; it isn't a blur over the whole
+map. The "no data" footprint (outside the geology survey's own coverage) is
+deliberately *not* smoothed into — it stays exactly as surveyed, not blended
+with real substrate at its edge.
+
+```{r}
+#| label: geology-join
+geology_sf <- st_read(GEOLOGY_GPKG, quiet = TRUE) %>% st_make_valid() %>% st_transform(UTM_EPSG)
+cat(sprintf("%d geology polygons loaded; classes: %s\n",
+            nrow(geology_sf), paste(sort(unique(geology_sf$geology)), collapse = ", ")))
+
+# spatial join of every grid cell centre against ~679 substrate polygons - on the default
+# GRID_RES_M this can take anywhere from several seconds to a couple of minutes; raise
+# GRID_RES_M in the setup cell (fewer, larger cells) if it's too slow on your machine
+grid_pts_sf <- st_as_sf(expand.grid(X = gx, Y = gy), coords = c("X", "Y"), crs = UTM_EPSG)
+grid_pts_sf$.gid <- seq_len(nrow(grid_pts_sf))
+geol_join <- st_join(grid_pts_sf, geology_sf["geology"], join = st_intersects, left = TRUE)
+geol_join <- geol_join[!duplicated(geol_join$.gid), ]  # keep one match per cell if polygons ever overlap
+geol_join <- geol_join[order(geol_join$.gid), ]        # st_join doesn't guarantee row order - restore it
+geol_mat <- matrix(geol_join$geology, nrow = length(gx), ncol = length(gy))  # character, NA = no data
+
+geol_levels <- c("Sand", "Coarse Shelly Sediment", "Scattered Reef", "Reef", "Prominent Reef")
+geol_colors <- c("#e8d9a0", "#c9a877", "#f2a65a", "#d9622b", "#8c1c13")  # already a progressive warm ramp -
+no_data_color <- "#cfd8dc"                                              # sand -> deep red; blends cleanly
+
+cat(sprintf("\ngrid cells by substrate: %s\n",
+            paste(sprintf("%s=%d", c("no data", geol_levels),
+                           c(sum(is.na(geol_mat)), sapply(geol_levels, \(l) sum(geol_mat == l, na.rm = TRUE)))),
+                  collapse = ", ")))
+```
+
+```{r}
+#| label: geology-smooth
+# isotropic box-average smoother. Works on a throwaway, purely-numeric terra grid (no CRS/extent
+# meaning - only cell adjacency matters), so it's safe to reuse for both fields below regardless
+# of which axis is "rows" vs "columns": a square averaging window is symmetric in both directions.
+box_smooth <- function(M, w) {
+  r <- rast(nrows = ncol(M), ncols = nrow(M), xmin = 0, xmax = nrow(M), ymin = 0, ymax = ncol(M))
+  values(r) <- as.vector(M)
+  r_smooth <- focal(r, w = w, fun = function(v) mean(v, na.rm = TRUE))
+  matrix(values(r_smooth), nrow = nrow(M), ncol = ncol(M))
+}
+
+# reef_idx: 0..4 ordinal encoding of the 5 substrate classes (in the same order as geol_levels,
+# which is already a sand -> reef progression), NA where there's no geology data
+reef_idx_raw <- matrix(NA_real_, nrow = nrow(geol_mat), ncol = ncol(geol_mat))
+for (i in seq_along(geol_levels)) reef_idx_raw[geol_mat == geol_levels[i]] <- i - 1
+
+# raise: the relief-bump amount, 0 everywhere except Reef (1) / Prominent Reef (2)
+raise_raw <- matrix(0, nrow = nrow(geol_mat), ncol = ncol(geol_mat))
+raise_raw[!is.na(geol_mat) & geol_mat == "Reef"]           <- 1
+raise_raw[!is.na(geol_mat) & geol_mat == "Prominent Reef"] <- 2
+
+reef_idx_smooth <- box_smooth(reef_idx_raw, GEOLOGY_SMOOTH_WINDOW_CELLS)
+reef_idx_smooth[is.na(geol_mat)] <- NA  # restore the real no-data footprint exactly - don't blend into it
+
+raise_smooth <- box_smooth(raise_raw, GEOLOGY_SMOOTH_WINDOW_CELLS)  # raise=0 areas participate normally,
+                                                                     # which is exactly what tapers the bump
+# visual-only relief exaggeration + smoothing, on a COPY of Zp - Zp itself (and every export/validation
+# number elsewhere in this notebook) is untouched
+Zp_3d <- pmin(Zp + raise_smooth, 0)  # never display shallower than datum, same convention as elsewhere
+
+# -1 sentinel for "no data" keeps it a flat, unblended colour: no cell ever takes a value between
+# -1 and 0, so that stretch of the colorscale (see next chunk) simply never renders
+color_val <- ifelse(is.na(reef_idx_smooth), -1, reef_idx_smooth)
+```
+
+```{r}
+#| label: plotly-3d
+#| fig-width: 9
+#| fig-height: 7
+n_class <- length(geol_levels)
+all_colors <- c(no_data_color, geol_colors)
+control_vals <- c(-1, seq_len(n_class) - 1)                          # -1 = no data, 0..4 = Sand..Prom. Reef
+bounds <- (control_vals - min(control_vals)) / diff(range(control_vals))
+colorscale <- vector("list", length(control_vals))
+for (i in seq_along(control_vals)) colorscale[[i]] <- list(bounds[i], all_colors[i])
+
+hover_class <- geol_mat
+hover_class[is.na(hover_class)] <- "no data"
+
+# plotly's surface z/surfacecolor/text matrix convention is [row = y, col = x], the transpose
+# of Zp_3d's/color_val's/hover_class's [x, y] layout used everywhere else above
+plot_ly(
+  x = gx, y = gy, z = t(Zp_3d), surfacecolor = t(color_val),
+  type = "surface", colorscale = colorscale, cmin = min(control_vals), cmax = max(control_vals),
+  text = t(hover_class), hovertemplate = "%{text}<br>depth: %{z:.1f} m<extra></extra>",
+  contours = list(z = list(show = TRUE, start = floor(min(Zp_3d, na.rm = TRUE) / 5) * 5, end = 0, size = 5,
+                            color = "rgba(20,20,20,0.35)", width = 1, usecolormap = FALSE,
+                            project = list(z = FALSE))),
+  lighting = list(ambient = 0.65, diffuse = 0.75, specular = 0.15, roughness = 0.6, fresnel = 0.15),
+  lightposition = list(x = 100, y = 100, z = 400),
+  colorbar = list(title = "substrate", tickvals = control_vals, ticktext = c("no data", geol_levels), len = 0.7)
+) %>%
+  layout(
+    title = list(text = "CGS seafloor, coloured by substrate geology (drag to rotate)", font = list(size = 16)),
+    paper_bgcolor = "white",
+    scene = list(
+      xaxis = list(title = "UTM easting (m)", showbackground = TRUE, backgroundcolor = "rgb(245,245,245)",
+                   gridcolor = "white", zerolinecolor = "white"),
+      yaxis = list(title = "UTM northing (m)", showbackground = TRUE, backgroundcolor = "rgb(245,245,245)",
+                   gridcolor = "white", zerolinecolor = "white"),
+      zaxis = list(title = "depth (m) - Reef/Prom. Reef relief exaggerated + edge-smoothed, see note above",
+                   showbackground = TRUE, backgroundcolor = "rgb(245,245,245)",
+                   gridcolor = "white", zerolinecolor = "white"),
+      aspectmode = "manual", aspectratio = list(x = 1, y = 1, z = Z_ASPECT_RATIO),
+      camera = list(eye = list(x = 1.4, y = -1.4, z = 0.9))
+    ),
+    margin = list(l = 0, r = 0, b = 0, t = 40)
+  )
+```
+
+::: {.callout-note}
+5 m depth contour lines are etched directly onto the surface (`contours$z`
+above) as a subtle, semi-transparent dark line rather than a solid colour,
+so they read as texture rather than competing with the substrate colouring.
+`aspectratio$z` (`Z_ASPECT_RATIO` in the setup cell) is the vertical
+exaggeration knob — raise it to push the reef structure further; it stacks
+with, and is independent of, the smoothed +1 m/+2 m substrate bump above.
+:::
+
+### 10d. Interactive slippy map (leaflet)
+
+The ATL24 validation points from section 8 are overlaid here too (if that
+section found the parquet file and ran), coloured by how far off the kriged
+surface was at each one — a direct visual check, not just a table of numbers.
+
+```{r}
+#| label: leaflet-map
+#| fig-width: 9
+#| fig-height: 7
+r <- rast(t(Zp[, ncol(Zp):1]), extent = ext(min(gx), max(gx), min(gy), max(gy)),
+          crs = paste0("EPSG:", UTM_EPSG))
+r4326 <- project(r, "EPSG:4326")
+r4326_raster <- raster::raster(r4326)
+
+pal <- colorNumeric("viridis", values(r4326_raster), na.color = "transparent")
+
+m <- leaflet() %>%
+  addProviderTiles(providers$OpenStreetMap) %>%
+  addRasterImage(r4326_raster, colors = pal, opacity = 0.75) %>%
+  addLegend(pal = pal, values = values(r4326_raster), title = "depth (m)")
+
+if (exists("atl24_valid") && nrow(atl24_valid) > 0) {
+  pal_resid <- colorNumeric("RdBu", domain = c(-1, 1) * max(abs(atl24_valid$residual), na.rm = TRUE))
+  m <- m %>% addCircleMarkers(
+    lng = atl24_valid$lon, lat = atl24_valid$lat, radius = 4, stroke = FALSE,
+    fillOpacity = 0.9, color = pal_resid(atl24_valid$residual),
+    popup = sprintf("observed %.1f m, predicted %.1f m, residual %.1f m",
+                     atl24_valid$depth_m, atl24_valid$pred, atl24_valid$residual)
+  ) %>% addLegend(pal = pal_resid, values = atl24_valid$residual, title = "ATL24 residual (m)", position = "bottomleft")
+}
+m
+```
+
+## 11. Shallow reef zoom (<50 m), kriged
+
+```{r}
+#| label: reef-zoom
+#| fig-width: 8
+#| fig-height: 9
+n_shallow_bins <- REEF_DEPTH_M / REEF_CONTOUR_STEP_M
+shallow_breaks <- seq(-REEF_DEPTH_M, 0, by = REEF_CONTOUR_STEP_M)
+breaks <- c(min(Zp, na.rm = TRUE) - 1, shallow_breaks)
+cols <- c("black", hcl.colors(n_shallow_bins, "viridis"))
+
+out_png_reef <- file.path(OUT_DIR, "cgs_kriged_reef_detail.png")
+png(out_png_reef, width = 900, height = 1000, res = 110)
+image.plot(gx, gy, Zp, breaks = breaks, col = cols, useRaster = TRUE, asp = 1,
+           xlab = "UTM easting (m)", ylab = "UTM northing (m)", legend.lab = "depth (m, chart datum)",
+           main = sprintf("Shallow reef detail (<%d m), kriged CGS survey - deeper water shown black", REEF_DEPTH_M))
+Zp_reef <- ifelse(Zp > -REEF_DEPTH_M, Zp, NA)
+contour(gx, gy, Zp_reef, add = TRUE, levels = seq(-REEF_DEPTH_M, 0, REEF_LINE_STEP_M),
+        labcex = 0.5, col = "white", lwd = 0.4)
+invisible(dev.off())
+knitr::include_graphics(out_png_reef)
+```
+
+## 12. Optional: export the surfaces as GeoTIFFs
+
+```{r}
+#| label: export-geotiff
+#| eval: false
+nodata <- -9999
+
+r_depth <- rast(t(Zp[, ncol(Zp):1]), extent = ext(min(gx), max(gx), min(gy), max(gy)),
+                 crs = paste0("EPSG:", UTM_EPSG))
+r_depth[is.na(r_depth)] <- nodata
+NAflag(r_depth) <- nodata
+writeRaster(r_depth, file.path(OUT_DIR, "cgs_depth_30m.tif"), overwrite = TRUE)
+cat("saved cgs_depth_30m.tif to", OUT_DIR, "\n")
+
+if (best_code == "rbf") {
+  cat("RBF won the comparison in section 6 - no uncertainty surface to export for this run.\n")
+} else {
+  r_se <- rast(t(Zse[, ncol(Zse):1]), extent = ext(min(gx), max(gx), min(gy), max(gy)),
+                crs = paste0("EPSG:", UTM_EPSG))
+  r_se[is.na(r_se)] <- nodata
+  NAflag(r_se) <- nodata
+  writeRaster(r_se, file.path(OUT_DIR, "cgs_kriged_uncertainty_30m.tif"), overwrite = TRUE)
+  cat("saved cgs_kriged_uncertainty_30m.tif to", OUT_DIR, "\n")
+}
+```
+
+## Caveats
+
+**What this measures that a plain gridding of the isobaths wouldn't:** an
+honest per-cell uncertainty map when kriging wins (RBF has none — see
+section 6's note on why the two methods answer different questions even
+when their RMSE ties), a variogram-driven (not geometric) weighting, an
+explicit anisotropy check that's directly motivated by this dataset's own
+contour-line structure, a genuine second interpolator family (RBF) measured
+against kriging rather than assumed worse or better, and — the part that
+actually matters for this project — a real accuracy number against held-out
+ATL24 lidar on the exact same gates (`config/params.yaml`) the main pipeline
+is judged against.
+
+**What it doesn't do:** fuse with ATL24, SDB, or Garmin data (this is the
+CGS survey alone); fix a systematic depth-datum offset if one exists between
+the CGS survey and ATL24/SDB (neither kriging nor RBF fixes bias, only
+interpolation error — check `Bias_m` in section 8, not just RMSE); or
+resolve anything finer than the survey's own real precision — the space
+between 5 m contour lines is this notebook's statistical estimate, not
+additional surveyed detail, per this project's own honesty rule. The
+substrate-geology colouring, the reef relief exaggeration, and the
+edge-smoothing applied to both in section 10c are a display choice for that
+one figure only — none of it feeds back into `Zp`, the exports, or any
+validation number anywhere else in this notebook; the smoothing in
+particular means that figure's substrate-class *boundaries* read a little
+softer/wider than the survey's own polygon edges actually are, which is a
+fair trade for a cleaner render but is worth knowing if you're eyeballing
+exactly where a reef edge sits from that plot alone — use the geology
+`.gpkg` (or `site/data/cgs_geology.geojson`) directly for that.
+
+**Relationship to the main pipeline's CGS handling:** `pipeline/05_fuse_dem.py`
+already found that a *naive* `scipy.griddata` gridding of these same points
+needed a large empirical shift to align with SDB and made the 15-25 m gate
+worse when allowed to override it — that's why CGS is currently used there
+for deep-gap fill, overlays, and prospect corroboration, not as a depth
+trainer (see `CLAUDE.md`'s Gotchas). This notebook uses different, more
+careful methods (kriging and RBF, with a measured cross-validation and, for
+kriging, an honest uncertainty map) tested as their own standalone question
+— whatever section 8
+reports, it's real evidence either way, not a foregone conclusion from that
+earlier finding. If it comes out clearly better, that's worth carrying back
+into `CLAUDE.md` as a new, dated Gotcha the way this project records every
+other finding; if it doesn't, that's worth recording too.
+
+**Relationship to `garmin_bathymetry_kriging.qmd`:** that notebook runs the
+same kriging methodology on the Garmin echosounder soundings instead — a
+genuinely different, noisier, non-contour-structured input. The two aren't
+meant to be merged; they're two independent looks at two different raw
+datasets using the same rigorous method.

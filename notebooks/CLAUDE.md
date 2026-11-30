@@ -1,0 +1,1 @@
+- [session 2026-10-13T08:57Z] review pipeline output; append real discoveries here.

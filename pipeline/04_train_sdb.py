@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import base_arg_parser, ensure_dir, load_aoi, load_params, log  # noqa: E402
+from _common import base_arg_parser, ensure_dir, load_aoi, load_params, log, raster_writer  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
@@ -109,12 +109,36 @@ def train(args) -> int:
 
     stumpf = stumpf_baseline(refl)[ok].reshape(-1, 1)
     lin = LinearRegression().fit(stumpf, y)
+
+    # 2026-07-10: RANSAC pre-filter on the Stumpf log-ratio, ported from Bathymetrix-AI
+    # (github.com/Nasef2017/Bathymetrix-AI, Apache-2.0) -- see reports/eval_scratch/
+    # residual_correction_experiment.py for the bounded-iteration test that justified this.
+    # Result vs the untouched holdout (point-wise re-implementation, then confirmed end-to-end
+    # via this script + 05 + validate.py): drops ~8% of TRAIN photons as outliers on a robust
+    # linear fit, BEFORE the real XGBoost model ever sees them. Genuine, non-trivial improvement
+    # in the 15-25 m band; still FAILS the 2.5 m gate, so this is a partial win, not a pass.
+    # 0-15 m gate is essentially unaffected. The OTHER Bathymetrix-AI idea tested alongside this
+    # (k-NN residual spatial-stacking, their "Phase 4") was NOT adopted -- it did not measurably
+    # help the 15-25 m band and slightly hurt the 0-15 m band at low k in the same test; it is
+    # documented in the eval script + CLAUDE.md Gotchas but never wired in here.
+    n_before = len(y)
+    if params["sdb"].get("ransac_filter_enabled", False):
+        from sklearn.linear_model import RANSACRegressor
+
+        ransac = RANSACRegressor(LinearRegression(), random_state=params["sdb"]["split_seed"])
+        ransac.fit(stumpf, y)
+        inlier = ransac.inlier_mask_
+        X, y = X[inlier], y[inlier]
+        stumpf = stumpf[inlier]
+        log(f"RANSAC filter: kept {int(inlier.sum())}/{n_before} train photons "
+            f"({100 * (n_before - int(inlier.sum())) / n_before:.1f}% dropped as outliers)")
+
     xgb_p = params["sdb"]["xgboost"]
     model = xgb.XGBRegressor(
         n_estimators=xgb_p["n_estimators"], max_depth=xgb_p["max_depth"],
         learning_rate=xgb_p["learning_rate"], subsample=xgb_p["subsample"],
         colsample_bytree=xgb_p["colsample_bytree"], reg_lambda=xgb_p["reg_lambda"],
-        objective="reg:squarederror", n_jobs=-1,
+        objective="reg:squarederror", n_jobs=-1, random_state=params["sdb"]["split_seed"],
     ).fit(X, y)
 
     # Predict full raster grid from the S2 composite.
@@ -150,14 +174,16 @@ def train(args) -> int:
     out_prof = prof.copy()
     out_prof.update(count=1, dtype="float32", nodata=nod, compress="deflate", tiled=True)
     if not args.dry_run:
-        with rasterio.open(DEM / "sdb_10m.tif", "w", **out_prof) as dst:
+        with raster_writer(DEM / "sdb_10m.tif", **out_prof) as dst:
             dst.write(depth, 1)
             dst.build_overviews([2, 4, 8], rasterio.enums.Resampling.average)
-        with rasterio.open(DEM / "sdb_uncertainty.tif", "w", **out_prof) as dst:
+        with raster_writer(DEM / "sdb_uncertainty.tif", **out_prof) as dst:
             dst.write(unc, 1)
         (REPORTS / "sdb_model.json").write_text(json.dumps({
             "model": "xgboost", "features": params["sdb"]["features"],
-            "n_train": int(ok.sum()), "n_tracks": int(tr["track"].nunique()),
+            "n_train_before_filter": n_before, "n_train": int(len(y)),
+            "n_tracks": int(tr["track"].nunique()),
+            "ransac_filter_enabled": bool(params["sdb"].get("ransac_filter_enabled", False)),
             "optical_limit_m": limit, "stumpf_coef": float(lin.coef_[0]),
         }, indent=2))
     log("wrote dem/sdb_10m.tif, dem/sdb_uncertainty.tif, reports/sdb_model.json")
