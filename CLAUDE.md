@@ -626,3 +626,22 @@ Interrupt him only for: his GPS points CSV, GEE auth (if used), GitHub repo/Page
   regression pass. If a real improvement lands, tighten the ceiling to the new baseline.
   `_write_report` now writes LF so re-running validate on Windows no longer dirties
   `reports/accuracy_report.md`.
+- [session 2026-11-30T07:12Z] review pipeline output; append real discoveries here.
+- [2026-11-30] **Official drop sites + site info panel + editable names.** Source = Euan's
+  `sodwana_reef_drop_sites.gpx` (90 waypoints / 80 names, the cleaned 2025-03-08 "Sodwana Reef
+  Co-ordinates" list; Euan said "70" but confirmed this file). Copy kept in `data/reef_guide/`.
+  `pipeline/12_ingest_drop_sites.py` -> `site/data/drop_sites_4326.geojson` (depths negative) +
+  `site/data/reef_guide.json`. The 33 Coral Divers info slates (DigitalReefGuide PDF, even pages are
+  the text pages; odd pages the reef maps) are PHOTOS with no text layer - transcribed by hand into
+  `data/reef_guide/slates_part{1,2}.json`. Slates are matched to sites BY NAME via the regex alias
+  table in script 12 (JS re-uses it from reef_guide.json for dive sites and renamed sites). 66/90
+  drops match; 7 Mile / 9 Mile drops with no slate of their own fall back to the whole-reef slate
+  (flagged "zone"); "Stringer"/"Ribbon" list both Little+Big slates; "Grave" -> Deep Sponge (Riaan
+  Bower memorial). Order matters: `^simons` must precede `caves` or "Simon's Cave" matches Caves.
+  Site: lime `drop-circle` layer + lime DOM labels (toggle `t-drops`, layer_config key `drops`);
+  clicking a drop OR dive site opens the `#siteinfo` sheet (replaced the old dive-site popup).
+  Renames live in localStorage `sodwana-site-names-v1`; "Download renamed sites" exports GeoJSON to
+  drop into site/data/ so all visitors get them, and re-running script 12 KEEPS names that differ
+  from the GPX (by id). Drops draw above dive sites, so where both share a spot the drop wins the click.
+  Verified headless (reports/screenshots/2026-11-30_drop_sites/): 0 console errors, 0 failed requests.
+- [session 2026-11-30T07:16Z] review pipeline output; append real discoveries here.

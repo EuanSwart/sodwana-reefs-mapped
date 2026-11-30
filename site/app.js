@@ -8,7 +8,7 @@
   var TILE_MINZOOM = 8, TILE_MAXZOOM = 15;
   // Bump whenever site/tiles or site/data are regenerated: browsers (and GitHub Pages) cache tiles,
   // so without a new query string returning visitors keep seeing the previous depth model.
-  var DATA_VERSION = '2026-11-30a';
+  var DATA_VERSION = '2026-11-30b';
   var FLAT_EXAG = 0.001;   // 2D terrain exaggeration (see set3D)
   var USER_SITES_KEY = 'sodwana-user-sites-v1';
   var OFFICIAL_ID = 'official';
@@ -69,6 +69,8 @@
       cgs_geology: { type: 'geojson', data: 'data/cgs_geology.geojson?v=' + DATA_VERSION },
       cgs_extent: { type: 'geojson', data: 'data/cgs_extent.geojson?v=' + DATA_VERSION },
       dive_sites: { type: 'geojson', data: fc([]) },
+      drop_sites: { type: 'geojson', data: fc([]) },
+      selected_site: { type: 'geojson', data: fc([]) },
       icesat2: { type: 'geojson', data: 'data/icesat2_tracks.geojson' },
       prospects: { type: 'geojson', data: 'data/prospects.geojson?v=' + DATA_VERSION },
       dive_entries: { type: 'geojson', data: 'data/dive_entries.geojson?v=' + DATA_VERSION },
@@ -181,6 +183,18 @@
           'circle-stroke-color': ['case', ['==', ['get', 'verified'], false], '#ffffff', '#0b1620'],
           'circle-stroke-width': ['case', ['==', ['get', 'verified'], false], 2.2, 1.6]
         } },
+      // official drop sites (2025-03-08 co-ordinates list): lime dot, dark ring - a hue no data layer uses
+      { id: 'drop-circle', type: 'circle', source: 'drop_sites',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3, 15, 6],
+          'circle-color': '#d4ff3a', 'circle-stroke-color': '#1f2a00', 'circle-stroke-width': 1.5
+        } },
+      // ring around whichever site the info panel is showing
+      { id: 'selected-ring', type: 'circle', source: 'selected_site',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 8, 15, 13],
+          'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5
+        } },
       { id: 'user-circle', type: 'circle', source: 'user_sites',
         paint: {
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 15, 6.5],
@@ -218,7 +232,7 @@
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 
   var state = {
-    exag: 1.5, is3d: false, contours: true, sites: true, geology: true,
+    exag: 1.5, is3d: false, contours: true, sites: true, drops: true, geology: true,
     adminMode: false, previewAsVisitor: false,
     layerConfig: {}, officialFC: fc([]),
   };
@@ -235,6 +249,8 @@
     wireGeologyPopups();
     wireUserSitePopups();
     wireProspectPopups();
+    wireSiteInfo();
+    loadDropSites();
     fetch('data/layer_config.json?v=' + DATA_VERSION).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
       .then(function (cfg) {
         state.layerConfig = cfg || {};
@@ -265,6 +281,7 @@
     b.toggle('hide-geology', !state.geology);
     b.toggle('show-sediment', !!state.sediment);
     b.toggle('hide-sites', !state.sites);
+    b.toggle('hide-drops', !state.drops);
     b.toggle('hide-contours', !state.contours);
   }
   function wireLegend() {
@@ -293,6 +310,12 @@
     byId('t-sites').addEventListener('change', function (e) {
       state.sites = e.target.checked;
       setVis(['dive-circle'], state.sites);
+      refreshSiteLabels();
+      syncLegend();
+    });
+    byId('t-drops').addEventListener('change', function (e) {
+      state.drops = e.target.checked;
+      setVis(['drop-circle'], state.drops);
       refreshSiteLabels();
       syncLegend();
     });
@@ -338,7 +361,7 @@
   // ---- Visitor layer gating: a layer's toggle row is hidden from non-admins when
   // layer_config.json marks it false. Admin always sees every toggle. ----
   function renderVisitorGating() {
-    var KEYMAP = { relief: 't-relief', contours: 't-contours', sites: 't-sites', 'user-sites': 't-user-sites',
+    var KEYMAP = { relief: 't-relief', contours: 't-contours', sites: 't-sites', drops: 't-drops', 'user-sites': 't-user-sites',
       entries: 't-entries', prospects: 't-prospects', lidar: 't-lidar', geology: 't-geology', '3d': 't-3d' };
     Object.keys(KEYMAP).forEach(function (key) {
       var input = byId(KEYMAP[key]);
@@ -440,21 +463,225 @@
     return html;
   }
 
-  function wireDiveSitePopups() {
-    map.on('click', 'dive-circle', function (e) {
-      var f = e.features[0]; if (!f) return;
-      new maplibregl.Popup({ closeButton: true, offset: 12, maxWidth: '260px' })
-        .setLngLat(f.geometry.coordinates.slice()).setHTML(sitePopupHtml(f.properties)).addTo(map);
+  /* ---------- official drop sites, site information panel, editable site names ----------
+     Drop sites: data/drop_sites_4326.geojson (pipeline/12 from the official GPX). Reef-guide text:
+     data/reef_guide.json (transcribed Coral Divers slates + the name aliases used to match them).
+     Renamed sites are saved in this browser (localStorage); "Download renamed sites" writes the
+     GeoJSON to drop into site/data/ so the new names ship to every visitor. */
+  var NAME_EDITS_KEY = 'sodwana-site-names-v1';
+  var dropFC = null, reefGuide = null, siteIndex = {}, selectedKey = null, editingName = false;
+  var nameEdits = (function () { try { return JSON.parse(localStorage.getItem(NAME_EDITS_KEY)) || {}; } catch (e) { return {}; } })();
+  function saveNameEdits() { try { localStorage.setItem(NAME_EDITS_KEY, JSON.stringify(nameEdits)); } catch (e) {} }
+  function siteKey(kind, p, c) {
+    if (kind === 'drop') return 'drop:' + p.id;
+    return 'site:' + String(p.name || '') + '@' + Number(c[0]).toFixed(5) + ',' + Number(c[1]).toFixed(5);
+  }
+  function origName(rec) { return String(rec.f.properties.orig_name || rec.f.properties.name || ''); }
+  function displayName(key) {
+    var rec = siteIndex[key]; if (!rec) return '';
+    return nameEdits[key] != null ? nameEdits[key] : origName(rec);
+  }
+  // display copy of a feature: edited name applied, raw feature kept in siteIndex for the info panel
+  function withDisplayName(kind, f) {
+    var key = siteKey(kind, f.properties, f.geometry.coordinates);
+    siteIndex[key] = { kind: kind, f: f };
+    var p = Object.assign({}, f.properties, { site_key: key, name: displayName(key) });
+    delete p.guide;
+    return { type: 'Feature', geometry: f.geometry, properties: p };
+  }
+  function dropsForDisplay() {
+    return fc((dropFC && dropFC.features || []).map(function (f) { return withDisplayName('drop', f); }));
+  }
+  function applyDropSites() {
+    var src = map.getSource('drop_sites');
+    if (src) src.setData(dropsForDisplay());
+    rebuildSiteMarkers();
+  }
+  function loadDropSites() {
+    function get(u) { return fetch(u + '?v=' + DATA_VERSION).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+    Promise.all([get('data/drop_sites_4326.geojson'), get('data/reef_guide.json')]).then(function (res) {
+      dropFC = res[0] || fc([]);
+      reefGuide = res[1];
+      applyDropSites();
+      if (selectedKey) renderSiteInfo();
     });
-    map.on('mouseenter', 'dive-circle', function () { map.getCanvas().style.cursor = 'pointer'; });
-    map.on('mouseleave', 'dive-circle', function () { map.getCanvas().style.cursor = ''; });
+  }
+
+  function normName(s) {
+    return String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function matchGuide(name) {
+    if (!reefGuide || !reefGuide.aliases) return [];
+    var n = normName(name);
+    for (var i = 0; i < reefGuide.aliases.length; i++) {
+      try { if (new RegExp(reefGuide.aliases[i][0]).test(n)) return reefGuide.aliases[i][1]; } catch (e) {}
+    }
+    return [];
+  }
+  // which reef-guide slates describe this site: the pipeline's match for an un-renamed drop site,
+  // otherwise match the (possibly edited) name; a drop keeps its pipeline match as the fallback
+  function guideFor(key) {
+    var rec = siteIndex[key], p = rec.f.properties, pre = Array.isArray(p.guide) ? p.guide : [];
+    if (rec.kind === 'drop' && nameEdits[key] == null) return { ids: pre, how: p.guide_match || 'name' };
+    var ids = matchGuide(displayName(key));
+    if (ids.length) return { ids: ids, how: 'name' };
+    return { ids: pre, how: pre.length ? (p.guide_match || 'name') : 'none' };
+  }
+
+  function dmm(v, pos, neg, w) {
+    var a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60;
+    return (v < 0 ? neg : pos) + String(d).padStart(w, '0') + '°' + m.toFixed(3).padStart(6, '0') + "'";
+  }
+  function depthRange(p) {
+    var a = parseFloat(p.depth_min_m), b = parseFloat(p.depth_max_m);
+    if (isFinite(a) && isFinite(b)) return a === b ? depthLabel(b) : depthLabel(Math.max(a, b)) + ' to ' + depthLabel(Math.min(a, b));
+    if (isFinite(b)) return depthLabel(b);
+    if (isFinite(a)) return depthLabel(a);
+    return null;
+  }
+  function slateHtml(id) {
+    var s = reefGuide && reefGuide.slates && reefGuide.slates[id];
+    if (!s) return '';
+    var h = '<div class="si-slate"><div class="si-slate-head"><b>' + esc(s.name) + '</b>' +
+      (s.level ? '<span class="si-level">' + esc(s.level) + '</span>' : '') + '</div>';
+    var facts = [['Depth (ave &amp; max)', s.depth], ['Dive time', s.dive_time], ['Type', s.type]].filter(function (r) { return r[1]; });
+    if (facts.length) h += '<dl class="si-facts">' + facts.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
+    if (s.information) h += '<p>' + esc(s.information) + '</p>';
+    function list(title, arr) {
+      return arr && arr.length ? '<h5>' + title + '</h5><ul>' + arr.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '';
+    }
+    h += list('Marine life', s.marine_life) + list('Navigation &amp; tips', s.tips);
+    return h + '</div>';
+  }
+
+  function renderSiteInfo() {
+    var rec = siteIndex[selectedKey];
+    if (!rec) return;
+    var key = selectedKey, p = rec.f.properties, c = rec.f.geometry.coordinates, isDrop = rec.kind === 'drop';
+    var name = displayName(key), renamed = nameEdits[key] != null && nameEdits[key] !== origName(rec);
+    byId('si-kind').textContent = isDrop ? 'Official drop site' : 'Dive site';
+    var h = '';
+    if (editingName) {
+      h += '<form class="si-name-form" id="si-name-form"><input id="si-name-input" type="text" maxlength="80" aria-label="Site name" value="' + esc(name) + '" />' +
+        '<button class="btn small accent" type="submit">Save name</button><button class="btn ghost small" id="si-name-cancel" type="button">Cancel</button></form>';
+    } else {
+      h += '<div class="si-name-row"><h3 class="si-name">' + esc(name || 'Unnamed') + '</h3>' +
+        '<button class="btn ghost small" id="si-name-edit" type="button">Edit name</button></div>';
+    }
+    var sub = isDrop ? (p.zone ? 'Zone: ' + esc(p.zone) : 'Drop site') : (p.verified === false ? 'Unverified position' : 'Verified position');
+    h += '<p class="si-sub"><span class="si-dot' + (isDrop ? ' drop' : '') + '"></span>' + sub + '</p>';
+    if (renamed) h += '<p class="si-renamed">Renamed from &ldquo;' + esc(origName(rec)) + '&rdquo; (saved in this browser) &middot; <button class="linkbtn" id="si-name-reset" type="button">restore</button></p>';
+
+    var facts = [];
+    var dr = depthRange(p);
+    if (dr) facts.push(['Depth', dr + (isDrop ? ' <small>(drop list)</small>' : '')]);
+    var md = terrainDepthAt({ lng: c[0], lat: c[1] }), sig = sigmaAt({ lng: c[0], lat: c[1] });
+    if (sig !== null && md !== null && isFinite(md) && md < 0) {
+      facts.push(['Map depth', depthLabel(md) + (sig !== undefined ? ' &plusmn;' + sig.toFixed(1) : '') + ' <small>(model at this point)</small>']);
+    }
+    facts.push(['Position', dmm(c[1], 'N', 'S', 2) + ' ' + dmm(c[0], 'E', 'E', 3) + '<br><small>' + c[1].toFixed(5) + ', ' + c[0].toFixed(5) + '</small>']);
+    if (p.notes) facts.push(['Notes', esc(p.notes)]);
+    if (!isDrop && p.n_dives) facts.push(['Logged dives', esc(p.n_dives)]);
+    if (!isDrop && p.alt_names) facts.push(['Also called', esc(p.alt_names)]);
+    if (!isDrop && p.description) facts.push(['About', esc(p.description)]);
+    if (isDrop && p.in_aoi === false) facts.push(['Note', 'Outside the mapped area']);
+    h += '<dl class="si-facts">' + facts.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>';
+
+    h += '<h4 class="si-h">Reef guide</h4>';
+    var g = guideFor(key);
+    if (!reefGuide) {
+      h += '<p class="si-none">Reef guide is loading&hellip;</p>';
+    } else if (!g.ids.length) {
+      h += '<p class="si-none">No additional information yet</p>';
+    } else {
+      if (g.how === 'zone') h += '<p class="si-note">No slate for this drop on its own; this slate covers the whole ' + esc(p.zone) + ' reef.</p>';
+      else if (g.ids.length > 1) h += '<p class="si-note">The guide splits this reef across ' + g.ids.length + ' slates.</p>';
+      h += g.ids.map(slateHtml).join('');
+      h += '<p class="si-src">From the Coral Divers Sodwana Bay reef briefing slates.</p>';
+    }
+    if (Object.keys(nameEdits).length) {
+      h += '<div class="si-actions"><button class="btn ghost small" id="si-export" type="button">Download renamed sites</button></div>';
+    }
+    byId('si-body').innerHTML = h;
+    if (editingName) { var inp = byId('si-name-input'); inp.focus(); inp.select(); }
+  }
+
+  function setSiteName(key, name) {
+    var rec = siteIndex[key]; if (!rec) return;
+    name = String(name || '').replace(/\s+/g, ' ').trim();
+    if (!name || name === origName(rec)) delete nameEdits[key]; else nameEdits[key] = name;
+    saveNameEdits();
+    var src = map.getSource('dive_sites');
+    if (src && officialFC) src.setData(officialForDisplay());
+    applyDropSites();   // also rebuilds every label
+  }
+  // GeoJSON with the browser's edited names applied (original kept as orig_name), ready for site/data/
+  function exportRenamedSites() {
+    function apply(kind, coll) {
+      var n = 0;
+      var feats = (coll && coll.features || []).map(function (f) {
+        var key = siteKey(kind, f.properties, f.geometry.coordinates), p = Object.assign({}, f.properties);
+        if (nameEdits[key] != null) { if (!p.orig_name) p.orig_name = p.name; p.name = nameEdits[key]; n++; }
+        return { type: 'Feature', geometry: f.geometry, properties: p };
+      });
+      return { n: n, text: JSON.stringify(fc(feats), null, 1) };
+    }
+    var d = apply('drop', dropFC), s = apply('site', officialFC);
+    if (d.n) downloadBlob('drop_sites_4326.geojson', 'application/geo+json', d.text);
+    if (s.n) setTimeout(function () { downloadBlob('dive_sites.geojson', 'application/geo+json', s.text); }, 400);
+  }
+
+  function openSiteInfo(key) {
+    if (!siteIndex[key]) return;
+    selectedKey = key; editingName = false;
+    var src = map.getSource('selected_site');
+    if (src) src.setData(fc([{ type: 'Feature', geometry: siteIndex[key].f.geometry, properties: {} }]));
+    renderSiteInfo();
+    closeAllSheets(panels.siteinfo);
+    openPanel(panels.siteinfo, false);
+  }
+  function clearSelectedSite() {
+    selectedKey = null; editingName = false;
+    var src = map.getSource('selected_site');
+    if (src) src.setData(fc([]));
+  }
+  function wireSiteInfo() {
+    var layers = ['drop-circle', 'dive-circle'];
+    map.on('click', function (e) {
+      if (window.__measuring || window.__routing) return;
+      var hits = map.queryRenderedFeatures(e.point, { layers: layers.filter(function (l) { return map.getLayer(l); }) });
+      if (hits.length && hits[0].properties.site_key) openSiteInfo(hits[0].properties.site_key);
+    });
+    layers.forEach(function (l) {
+      map.on('mouseenter', l, function () { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', l, function () { map.getCanvas().style.cursor = ''; });
+    });
+    byId('siteinfo-close').addEventListener('click', function () { closePanel(panels.siteinfo); });
+    var body = byId('si-body');
+    body.addEventListener('click', function (e) {
+      var id = e.target && e.target.id;
+      if (id === 'si-name-edit') { editingName = true; renderSiteInfo(); }
+      else if (id === 'si-name-cancel') { editingName = false; renderSiteInfo(); }
+      else if (id === 'si-name-reset') { setSiteName(selectedKey, ''); renderSiteInfo(); }
+      else if (id === 'si-export') { exportRenamedSites(); }
+    });
+    body.addEventListener('submit', function (e) {
+      if (e.target.id !== 'si-name-form') return;
+      e.preventDefault();
+      setSiteName(selectedKey, byId('si-name-input').value);
+      editingName = false;
+      renderSiteInfo();
+    });
+    body.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && editingName) { e.stopPropagation(); editingName = false; renderSiteInfo(); }
+    });
   }
 
   function wireGeologyPopups() {
     ['geology-fill', 'sediment-fill'].forEach(function (layer) {
       map.on('click', layer, function (e) {
         // a dive-site dot on top of a reef polygon wins the click
-        if (map.queryRenderedFeatures(e.point, { layers: ['dive-circle', 'user-circle', 'prospects-circle'] }).length) return;
+        if (map.queryRenderedFeatures(e.point, { layers: ['dive-circle', 'drop-circle', 'user-circle', 'prospects-circle'] }).length) return;
         var f = e.features[0]; if (!f) return;
         var name = f.properties.geology || 'Unclassified';
         var html = '<div class="site-pop"><h3>' + esc(name) + '</h3>' +
@@ -498,7 +725,7 @@
   function officialForDisplay() {
     var feats = (officialFC && officialFC.features || []).filter(function (f) {
       return isEffectiveAdmin() || f.properties.hidden !== true;
-    });
+    }).map(function (f) { return withDisplayName('site', f); });   // applies names edited in the info panel
     return fc(feats);
   }
   function applyOfficialSites() {
@@ -523,6 +750,20 @@
         .setLngLat(f.geometry.coordinates).addTo(map);
       // label priority for decluttering: verified first, then most-dived
       m._prio = (f.properties.verified === false ? 0 : 1000) + (Number(f.properties.n_dives) || 0);
+      m._kind = 'site';
+      siteMarkers.push(m);
+    });
+    // official drop sites: lime labels, ranked between verified and unverified dive sites
+    (dropFC ? dropsForDisplay().features : []).forEach(function (f) {
+      var name = String(f.properties.name || '').trim();
+      if (!name) return;
+      var el = document.createElement('div');
+      el.className = 'dlbl drop';
+      el.textContent = name;
+      var m = new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, 7] })
+        .setLngLat(f.geometry.coordinates).addTo(map);
+      m._prio = 500;
+      m._kind = 'drop';
       siteMarkers.push(m);
     });
     siteMarkers.sort(function (a, b) { return b._prio - a._prio; });
@@ -531,12 +772,11 @@
   function buildDiveLabels() {
     fetch('data/dive_sites.geojson?v=' + DATA_VERSION).then(function (r) { return r.json(); }).then(function (loaded) {
       officialFC = loaded;
-      wireDiveSitePopups();
       applyOfficialSites();
     }).catch(function () {});
   }
   function refreshSiteLabels() {
-    var show = state.sites && map.getZoom() >= 11;
+    var zoomOk = map.getZoom() >= 11;
     // DOM-marker labels have no collision handling of their own, so declutter greedily in screen
     // space: higher-priority labels claim their box first; any label that would overlap a placed
     // one (or repeat the same name nearby) is hidden until you zoom in far enough to separate them.
@@ -544,6 +784,7 @@
     window.__siteLabelBoxes = placed;   // contour labels avoid these
     siteMarkers.forEach(function (m) {
       var el = m.getElement();
+      var show = zoomOk && (m._kind === 'drop' ? state.drops : state.sites);
       if (!show) { el.style.display = 'none'; return; }
       el.style.display = '';
       var pt = map.project(m.getLngLat());
@@ -599,7 +840,7 @@
   }
 
   /* ---------- panel / sheet plumbing ---------- */
-  var panels = { layers: byId('layers'), mysites: byId('mysites'), admin: byId('admin') };
+  var panels = { layers: byId('layers'), mysites: byId('mysites'), admin: byId('admin'), siteinfo: byId('siteinfo') };
   var aboutPanel = byId('about'), scrim = byId('scrim');
   var sheetButtons = { layers: byId('btn-layers'), mysites: byId('btn-mysites'), admin: byId('btn-admin') };
   function panelKeyFor(panel) {
@@ -610,12 +851,13 @@
     panel.hidden = false;
     if (useScrim) scrim.hidden = false;
     var key = panelKeyFor(panel);
-    if (key) { sheetButtons[key].setAttribute('aria-expanded', 'true'); sheetButtons[key].classList.add('active'); }
+    if (key && sheetButtons[key]) { sheetButtons[key].setAttribute('aria-expanded', 'true'); sheetButtons[key].classList.add('active'); }
   }
   function closePanel(panel) {
     panel.hidden = true;
     var key = panelKeyFor(panel);
-    if (key) { sheetButtons[key].setAttribute('aria-expanded', 'false'); sheetButtons[key].classList.remove('active'); }
+    if (key && sheetButtons[key]) { sheetButtons[key].setAttribute('aria-expanded', 'false'); sheetButtons[key].classList.remove('active'); }
+    if (panel === panels.siteinfo) clearSelectedSite();
     if (aboutPanel.hidden) scrim.hidden = true;
   }
   function closeAllSheets(except) {

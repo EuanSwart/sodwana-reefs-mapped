@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Sodwana Reef Cleanup" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+  <wpt lat="-27.5347" lon="32.683283">
+    <name>1/4-Mile</name>
+    <desc>Zone: 1/4 Mile</desc>
+  </wpt>
+  <wpt lat="-27.527983" lon="32.689067">
+    <name>Bikini</name>
+    <desc>Zone: 2 Bikini; Depth: 22 m</desc>
+  </wpt>
+  <wpt lat="-27.528883" lon="32.688433">
+    <name>Bikini 2</name>
+    <desc>Zone: 2 Bikini</desc>
+  </wpt>
+  <wpt lat="-27.529517" lon="32.688283">
+    <name>Bikini 3</name>
+    <desc>Zone: 2 Bikini</desc>
+  </wpt>
+  <wpt lat="-27.5278" lon="32.68925">
+    <name>Bikini North</name>
+    <desc>Zone: 2 Bikini</desc>
+  </wpt>
+  <wpt lat="-27.527733" lon="32.689867">
+    <name>Hopscotch north</name>
+    <desc>Zone: 2 Bikini</desc>
+  </wpt>
+  <wpt lat="-27.53155" lon="32.687017">
+    <name>Mellow Yellow south</name>
+    <desc>Zone: 2 Bikini</desc>
+  </wpt>
+  <wpt lat="-27.52665" lon="32.686">
+    <name>2 Buoy</name>
+    <desc>Zone: 2 Mile; Depth: 14 m</desc>
+  </wpt>
+  <wpt lat="-27.52655" lon="32.685917">
+    <name>2-Buoy block</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.520933" lon="32.686733">
+    <name>4 Buoy</name>
+    <desc>Zone: 2 Mile; Depth: 14 m</desc>
+  </wpt>
+  <wpt lat="-27.52115" lon="32.686917">
+    <name>4-Buoy block</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.527983" lon="32.684483">
+    <name>Anton's</name>
+    <desc>Zone: 2 Mile; Depth: 16 m</desc>
+  </wpt>
+  <wpt lat="-27.527967" lon="32.684883">
+    <name>Antons</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.527483" lon="32.684333">
+    <name>Antons</name>
+    <desc>Zone: 2 Mile; Depth: 16 m</desc>
+  </wpt>
+  <wpt lat="-27.527833" lon="32.684483">
+    <name>Antons</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.528233" lon="32.68465">
+    <name>Antons S tip</name>
+    <desc>Zone: 2 Mile; Depth: 16 m</desc>
+  </wpt>
+  <wpt lat="-27.528583" lon="32.684917">
+    <name>Antons south</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.52255" lon="32.686217">
+    <name>Arches</name>
+    <desc>Zone: 2 Mile; Depth: 14 m</desc>
+  </wpt>
+  <wpt lat="-27.520283" lon="32.685583">
+    <name>Ash 1</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.517517" lon="32.69055">
+    <name>Catt N</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.5175" lon="32.6903">
+    <name>Catt Reef</name>
+    <desc>Zone: 2 Mile; Depth: 18 m</desc>
+  </wpt>
+  <wpt lat="-27.526283" lon="32.685283">
+    <name>Caves</name>
+    <desc>Zone: 2 Mile; Depth: 14 m</desc>
+  </wpt>
+  <wpt lat="-27.5252" lon="32.685333">
+    <name>Caves &amp; Overhangs</name>
+    <desc>Zone: 2 Mile; Depth: 16 m</desc>
+  </wpt>
+  <wpt lat="-27.527117" lon="32.686933">
+    <name>Chain</name>
+    <desc>Zone: 2 Mile; Depth: 14 m</desc>
+  </wpt>
+  <wpt lat="-27.526033" lon="32.68615">
+    <name>Chain Pieter</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.524" lon="32.6858">
+    <name>Coral Gardens</name>
+    <desc>Zone: 2 Mile; Depth: 14 m</desc>
+  </wpt>
+  <wpt lat="-27.5214" lon="32.687717">
+    <name>Grand Central</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.520067" lon="32.693667">
+    <name>Grave</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.511267" lon="32.695567">
+    <name>Hot Spots south</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.510917" lon="32.695317">
+    <name>Hot spots north</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.510817" lon="32.6959">
+    <name>Hotspots</name>
+    <desc>Zone: 2 Mile; Depth: 30 m</desc>
+  </wpt>
+  <wpt lat="-27.520167" lon="32.686333">
+    <name>Pinnacle</name>
+    <desc>Zone: 2 Mile; Depth: 14 m</desc>
+  </wpt>
+  <wpt lat="-27.519883" lon="32.686483">
+    <name>Pinnacles</name>
+    <desc>Zone: 2 Mile; Depth: 14 m</desc>
+  </wpt>
+  <wpt lat="-27.519117" lon="32.686317">
+    <name>Pinnacles block</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.51985" lon="32.686317">
+    <name>Pinnacles south</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.528783" lon="32.685917">
+    <name>S - Chain</name>
+    <desc>Zone: 2 Mile; Depth: 18 m</desc>
+  </wpt>
+  <wpt lat="-27.517733" lon="32.68995">
+    <name>Simon's Cave</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.517567" lon="32.690233">
+    <name>Simons</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.516783" lon="32.691083">
+    <name>Tiles 1</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.518183" lon="32.688517">
+    <name>Wayne's World</name>
+    <desc>Zone: 2 Mile; Depth: 14 m</desc>
+  </wpt>
+  <wpt lat="-27.517983" lon="32.68805">
+    <name>Waynes World</name>
+    <desc>Zone: 2 Mile</desc>
+  </wpt>
+  <wpt lat="-27.528333" lon="32.685083">
+    <name>Zambi Alley</name>
+    <desc>Zone: 2 Mile; Depth: 16 m</desc>
+  </wpt>
+  <wpt lat="-27.519817" lon="32.695667">
+    <name>Deep Sponge</name>
+    <desc>Zone: 2 Outside; Depth: 35 m</desc>
+  </wpt>
+  <wpt lat="-27.52025" lon="32.693567">
+    <name>Deep Sponge / Tombstone</name>
+    <desc>Zone: 2 Outside; Depth: 30 m</desc>
+  </wpt>
+  <wpt lat="-27.51605" lon="32.690833">
+    <name>Deep Sponge 2</name>
+    <desc>Zone: 2 Outside; Depth: 30 m</desc>
+  </wpt>
+  <wpt lat="-27.519817" lon="32.688217">
+    <name>Sponge</name>
+    <desc>Zone: 2 Outside; Depth: 35 m</desc>
+  </wpt>
+  <wpt lat="-27.519083" lon="32.69205">
+    <name>Sponge</name>
+    <desc>Zone: 2 Outside; Depth: 19 m</desc>
+  </wpt>
+  <wpt lat="-27.527667" lon="32.691667">
+    <name>Roonies</name>
+    <desc>Zone: 2 Roonies; Depth: 30 m</desc>
+  </wpt>
+  <wpt lat="-27.527567" lon="32.691783">
+    <name>Roonies north</name>
+    <desc>Zone: 2 Roonies</desc>
+  </wpt>
+  <wpt lat="-27.52955" lon="32.682917">
+    <name>Stringer</name>
+    <desc>Zone: 2 Stringer; Depth: 14 m</desc>
+  </wpt>
+  <wpt lat="-27.529733" lon="32.6828">
+    <name>Stringer</name>
+    <desc>Zone: 2 Stringer; Depth: 14 m</desc>
+  </wpt>
+  <wpt lat="-27.4992" lon="32.688217">
+    <name>3 mile</name>
+    <desc>Zone: 3 Mile; Depth: 23 m; Source sheet also flagged possible alt longitude E032°41.265' — unresolved/uncertain.</desc>
+  </wpt>
+  <wpt lat="-27.501667" lon="32.693767">
+    <name>Pin</name>
+    <desc>Zone: 3 Mile</desc>
+  </wpt>
+  <wpt lat="-27.493333" lon="32.703333">
+    <name>Canyon</name>
+    <desc>Zone: 5 Canyon</desc>
+  </wpt>
+  <wpt lat="-27.493333" lon="32.703333">
+    <name>Canyon Wall</name>
+    <desc>Zone: 5 Canyon; Depth: 38-46 m</desc>
+  </wpt>
+  <wpt lat="-27.488917" lon="32.6924">
+    <name>Fusilier</name>
+    <desc>Zone: 5 Fusilier; Depth: 21 m</desc>
+  </wpt>
+  <wpt lat="-27.488917" lon="32.692367">
+    <name>Fusilier</name>
+    <desc>Zone: 5 Fusilier</desc>
+  </wpt>
+  <wpt lat="-27.496833" lon="32.69935">
+    <name>5 Mile - Lettuce</name>
+    <desc>Zone: 5 Mile; Depth: 30 m; lettuce coral</desc>
+  </wpt>
+  <wpt lat="-27.4925" lon="32.69265">
+    <name>5 mile</name>
+    <desc>Zone: 5 Mile; Depth: 23 m</desc>
+  </wpt>
+  <wpt lat="-27.495017" lon="32.7032">
+    <name>5 pin</name>
+    <desc>Zone: 5 Mile</desc>
+  </wpt>
+  <wpt lat="-27.492183" lon="32.70225">
+    <name>Cabbage</name>
+    <desc>Zone: 5 Mile</desc>
+  </wpt>
+  <wpt lat="-27.49255" lon="32.703">
+    <name>Gotham</name>
+    <desc>Zone: 5 Mile</desc>
+  </wpt>
+  <wpt lat="-27.49405" lon="32.7017">
+    <name>Pachycerus</name>
+    <desc>Zone: 5 Mile</desc>
+  </wpt>
+  <wpt lat="-27.491917" lon="32.69325">
+    <name>Pothole</name>
+    <desc>Zone: 5 Mile; Depth: 22 m</desc>
+  </wpt>
+  <wpt lat="-27.491733" lon="32.693067">
+    <name>Pothole</name>
+    <desc>Zone: 5 Mile</desc>
+  </wpt>
+  <wpt lat="-27.48815" lon="32.68975">
+    <name>Ribbon</name>
+    <desc>Zone: 5 Mile; Depth: 19 m</desc>
+  </wpt>
+  <wpt lat="-27.48885" lon="32.688867">
+    <name>Ribbon</name>
+    <desc>Zone: 5 Mile; Depth: 19 m</desc>
+  </wpt>
+  <wpt lat="-27.489783" lon="32.689517">
+    <name>Ribbon</name>
+    <desc>Zone: 5 Mile; Depth: 19 m</desc>
+  </wpt>
+  <wpt lat="-27.48875" lon="32.689667">
+    <name>Ribbon</name>
+    <desc>Zone: 5 Mile</desc>
+  </wpt>
+  <wpt lat="-27.48885" lon="32.689783">
+    <name>Ribbon</name>
+    <desc>Zone: 5 Mile</desc>
+  </wpt>
+  <wpt lat="-27.48885" lon="32.689733">
+    <name>Ribbon North</name>
+    <desc>Zone: 5 Mile; Depth: 19 m</desc>
+  </wpt>
+  <wpt lat="-27.49015" lon="32.689283">
+    <name>Ribbon south</name>
+    <desc>Zone: 5 Mile</desc>
+  </wpt>
+  <wpt lat="-27.462067" lon="32.708083">
+    <name>Snapper</name>
+    <desc>Zone: 6 Mile</desc>
+  </wpt>
+  <wpt lat="-27.45115" lon="32.712017">
+    <name>7 Mile - Northern Wall</name>
+    <desc>Zone: 7 Mile; Depth: 22 m</desc>
+  </wpt>
+  <wpt lat="-27.451767" lon="32.695483">
+    <name>7 mile North</name>
+    <desc>Zone: 7 Mile; Depth: 22 m</desc>
+  </wpt>
+  <wpt lat="-27.452867" lon="32.711017">
+    <name>7 mile South</name>
+    <desc>Zone: 7 Mile; Depth: 22 m</desc>
+  </wpt>
+  <wpt lat="-27.451167" lon="32.71215">
+    <name>7-Mile north</name>
+    <desc>Zone: 7 Mile</desc>
+  </wpt>
+  <wpt lat="-27.450533" lon="32.71165">
+    <name>Amphitheatre</name>
+    <desc>Zone: 7 Mile; Depth: 20 m</desc>
+  </wpt>
+  <wpt lat="-27.452683" lon="32.711">
+    <name>Castle R</name>
+    <desc>Zone: 7 Mile</desc>
+  </wpt>
+  <wpt lat="-27.453" lon="32.711267">
+    <name>Mushroom Rocks</name>
+    <desc>Zone: 7 Mile; Depth: 22 m</desc>
+  </wpt>
+  <wpt lat="-27.445517" lon="32.713317">
+    <name>8 Mile - 2</name>
+    <desc>Zone: 8 Mile; Depth: 19 m</desc>
+  </wpt>
+  <wpt lat="-27.443" lon="32.713917">
+    <name>8 Mile - Ramseys</name>
+    <desc>Zone: 8 Mile</desc>
+  </wpt>
+  <wpt lat="-27.443167" lon="32.713917">
+    <name>8 mile</name>
+    <desc>Zone: 8 Mile</desc>
+  </wpt>
+  <wpt lat="-27.441817" lon="32.713917">
+    <name>8-Mile 3</name>
+    <desc>Zone: 8 Mile</desc>
+  </wpt>
+  <wpt lat="-27.41345" lon="32.727883">
+    <name>9 Mile - Green Tree</name>
+    <desc>Zone: 9 Mile</desc>
+  </wpt>
+  <wpt lat="-27.413483" lon="32.72815">
+    <name>9 tree</name>
+    <desc>Zone: 9 Mile</desc>
+  </wpt>
+  <wpt lat="-27.418933" lon="32.723383">
+    <name>Breaking Waters</name>
+    <desc>Zone: 9 Mile; Depth: 16 m</desc>
+  </wpt>
+  <wpt lat="-27.420267" lon="32.725">
+    <name>drop off</name>
+    <desc>Zone: 9 Mile; Depth: 23 m</desc>
+  </wpt>
+  <wpt lat="-27.4135" lon="32.728217">
+    <name>tree</name>
+    <desc>Zone: 9 Mile</desc>
+  </wpt>
+  <wpt lat="-27.610233" lon="32.6714">
+    <name>Diepgat South</name>
+    <desc>Zone: South; Depth: 64 m</desc>
+  </wpt>
+</gpx>

@@ -84,6 +84,10 @@ h3.group:first-child{margin-top:8px}
 .sw-site::after,.sw-usersite::after,.sw-entry::after,.sw-prospect::after{content:"";position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
 .sw-site::after{width:8px;height:8px;background:#fff;box-shadow:0 0 0 1.5px #0b1620}
 .sw-usersite::after{width:8px;height:8px;background:#c9a7ff;box-shadow:0 0 0 1.5px #2b1458}
+.sw-drop{background:#1c4f97;position:relative}
+.sw-drop::after{content:"";position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%);width:8px;height:8px;background:#d4ff3a;box-shadow:0 0 0 1.5px #1f2a00}
+.k.dot.drop::after{background:#d4ff3a;box-shadow:0 0 0 1.5px #1f2a00}
+body.hide-drops .legend-card [data-for="drops"]{display:none!important}
 .sw-entry::after{width:5px;height:5px;background:#9fdcff}
 .sw-prospect::after{width:8px;height:8px;border:1.5px solid #7ee081}
 .sw-lidar{background:linear-gradient(transparent 6px,#39e6ff 6px,#39e6ff 8px,transparent 8px),#1c4f97}
@@ -163,6 +167,7 @@ body.hide-geology .legend-card [data-for="geology"],body.hide-sites .legend-card
 .dlbl{pointer-events:none;font-family:var(--font);white-space:nowrap;line-height:1;text-align:center;letter-spacing:.1px;user-select:none;-webkit-user-select:none;
   text-shadow:0 0 2px rgba(5,14,24,.95),0 0 3px rgba(5,14,24,.8),0 1px 1px rgba(5,14,24,.9)}
 .dlbl.site{font-size:12px;font-weight:600;color:#fff}
+.dlbl.drop{font-size:11px;font-weight:600;color:#e4ff7a}
 .dlbl.depth{font-size:10.5px;font-weight:600;color:#dff1f7}
 .dlbl.depth.dim{opacity:.62;font-weight:500}
 .dlbl.route-num{font-size:11px;font-weight:700;color:#042a12;background:#4dff88;border-radius:50%;width:18px;height:18px;line-height:18px;text-shadow:none;box-shadow:0 1px 3px rgba(0,0,0,.5)}
@@ -197,6 +202,33 @@ body.hide-geology .legend-card [data-for="geology"],body.hide-sites .legend-card
 .btn.accent:hover{opacity:.88}
 .btn.ghost{background:transparent}
 .btn.small{padding:4px 9px;font-size:11.5px}
+
+/* ---------- site information panel ---------- */
+.siteinfo{--sheet-w:340px}
+.si-name-row{display:flex;align-items:flex-start;gap:8px;margin:10px 0 2px}
+.si-name{margin:0;flex:1 1 auto;font-size:17px;font-weight:650;line-height:1.2;word-break:break-word}
+.si-name-form{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.si-name-form input{flex:1 1 100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--ink)}
+.si-sub{margin:0;color:var(--ink-dim);font-size:12px}
+.si-sub .si-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0;background:#fff;box-shadow:0 0 0 1.5px #0b1620}
+.si-sub .si-dot.drop{background:#d4ff3a;box-shadow:0 0 0 1.5px #1f2a00}
+.si-renamed{margin:6px 0 0;font-size:11.5px;color:var(--ink-dim)}
+.si-facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;font-size:12.5px}
+.si-facts dt{color:var(--ink-dim)}
+.si-facts dd{margin:0;word-break:break-word}
+.si-facts small{color:var(--ink-faint)}
+.si-h{margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;font-weight:650}
+.si-slate+.si-slate{margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)}
+.si-slate-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.si-slate-head b{font-size:13.5px}
+.si-level{font-size:10.5px;font-weight:650;padding:1px 6px;border-radius:999px;border:1px solid var(--border);color:var(--ink-dim)}
+.si-slate p{margin:6px 0;line-height:1.45}
+.si-slate h5{margin:10px 0 3px;font-size:11.5px;font-weight:650;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.4px}
+.si-slate ul{margin:0;padding-left:18px;line-height:1.45}
+.si-note{margin:4px 0 8px;font-size:11.5px;color:var(--ink-dim);font-style:italic}
+.si-none{margin:4px 0 0;color:var(--ink-dim)}
+.si-src{margin:14px 0 0;font-size:11px;color:var(--ink-faint)}
+.si-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 
 /* ---------- My dive sites / admin lists ---------- */
