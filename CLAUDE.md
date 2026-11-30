@@ -587,3 +587,29 @@ Interrupt him only for: his GPS points CSV, GEE auth (if used), GitHub repo/Page
   (shoot.py pattern: wait for `__map.loaded() && getTerrain() && areTilesLoaded()`, collect console errors,
   failed requests, readout checks). Before/after shots: reports/screenshots/2026-11-29_{before,after}/ (not committed).
 
+- [session 2026-11-29T17:43Z] review pipeline output; append real discoveries here.
+- [session 2026-11-30T06:42Z] review pipeline output; append real discoveries here.
+- [2026-11-30] **UI redesign + CGS reef on by default.** Design rule now written at the top of
+  `site/style.css`: colour belongs to the DATA (depth ramp, reef classes); the chrome is neutral
+  (solid surfaces, hairline border, 8 px radius, no gradients/glass blur; active/checked = ink
+  inversion, never a hue that could be read as data). Toolbar = one labelled group (Layers / Measure /
+  Route / My sites + theme/about icons) with inline SVG icons; it becomes a bottom tab bar under
+  720 px. The admin padlock is no longer in the toolbar: "Site owner tools" link in About opens the
+  admin sheet, and `#btn-admin` only shows while `state.adminMode` is set (renderVisitorGating).
+  Legend moved out of the Layers sheet onto the map (`#legend`, collapsible, starts collapsed on
+  small screens, rows follow active layers via body classes `hide-geology`/`show-sediment`/...).
+  Dive sites are white dots with a dark ring (unverified = hollow ring) so they never collide with
+  the cyan shallow ramp or the warm reef colours; user sites are lilac.
+- [2026-11-30] CGS geology split into two layers: `geology-fill/line` = reef classes only, VISIBLE
+  by default (fill opacity falls with zoom 11->15 so depth stays readable; outline carries the
+  shape); `sediment-fill/line` = Sand + Coarse Shelly Sediment, off by default (new `t-sediment`
+  toggle, gated by the same `geology` key in layer_config.json). New `cgs-extent` dashed line from
+  `site/data/cgs_extent.geojson`, written by `09_ingest_cgs.py` (`--extent-only` to regenerate
+  just that; params `cgs.extent_close_deg`, `cgs.extent_simplify_deg`): the survey only covers
+  lat -27.62..-27.377, so north of it "no reef drawn" means NOT SURVEYED - the line says so.
+  The survey boundary's west edge runs slightly onshore (old CGS coastline) - expected, not a bug.
+- [2026-11-30] shapely `mapping(polygon.exterior)` emits `"type": "LinearRing"`, which is NOT a
+  GeoJSON type; MapLibre rejects the whole file with only a console WARNING ("map resource issue",
+  via app.js's map.on('error') -> console.warn). A screenshot harness that only collects
+  console errors misses it - also collect warnings containing "map resource issue".
+- [session 2026-11-30T07:04Z] review pipeline output; append real discoveries here.

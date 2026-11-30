@@ -8,7 +8,7 @@
   var TILE_MINZOOM = 8, TILE_MAXZOOM = 15;
   // Bump whenever site/tiles or site/data are regenerated: browsers (and GitHub Pages) cache tiles,
   // so without a new query string returning visitors keep seeing the previous depth model.
-  var DATA_VERSION = '2026-11-29h';
+  var DATA_VERSION = '2026-11-30a';
   var FLAT_EXAG = 0.001;   // 2D terrain exaggeration (see set3D)
   var USER_SITES_KEY = 'sodwana-user-sites-v1';
   var OFFICIAL_ID = 'official';
@@ -67,6 +67,7 @@
       land: { type: 'geojson', data: 'data/land.geojson?v=' + DATA_VERSION },
       contours: { type: 'geojson', data: 'data/contours.geojson?v=' + DATA_VERSION },
       cgs_geology: { type: 'geojson', data: 'data/cgs_geology.geojson?v=' + DATA_VERSION },
+      cgs_extent: { type: 'geojson', data: 'data/cgs_extent.geojson?v=' + DATA_VERSION },
       dive_sites: { type: 'geojson', data: fc([]) },
       icesat2: { type: 'geojson', data: 'data/icesat2_tracks.geojson' },
       prospects: { type: 'geojson', data: 'data/prospects.geojson?v=' + DATA_VERSION },
@@ -89,17 +90,45 @@
         layout: { 'line-join': 'round' },
         paint: { 'line-color': '#6f8290', 'line-opacity': 0.55,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.4, 15, 1.1] } },
-      { id: 'geology-fill', type: 'fill', source: 'cgs_geology',
+      // CGS 2005 substrate. Reef classes are ON by default (the reef structure is what divers come
+      // for); sand / shelly sediment is off by default because filling the whole shelf in beige hides
+      // the depth colour. Warm hues sit opposite the blue depth ramp so reef reads at a glance.
+      { id: 'sediment-fill', type: 'fill', source: 'cgs_geology',
+        filter: ['in', ['get', 'geology'], ['literal', ['Sand', 'Coarse Shelly Sediment']]],
         layout: { visibility: 'none' },
         paint: {
+          'fill-color': ['match', ['get', 'geology'], 'Coarse Shelly Sediment', '#b8a57a', '#e6dbb8'],
+          'fill-opacity': 0.32
+        } },
+      { id: 'sediment-line', type: 'line', source: 'cgs_geology',
+        filter: ['in', ['get', 'geology'], ['literal', ['Sand', 'Coarse Shelly Sediment']]],
+        layout: { visibility: 'none' },
+        paint: { 'line-color': '#d9cba0', 'line-opacity': 0.5,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.3, 15, 0.8] } },
+      { id: 'geology-fill', type: 'fill', source: 'cgs_geology',
+        filter: ['in', ['get', 'geology'], ['literal', ['Prominent Reef', 'Reef', 'Scattered Reef']]],
+        paint: {
           'fill-color': ['match', ['get', 'geology'],
-            'Prominent Reef', '#c1440e', 'Reef', '#e8722c', 'Scattered Reef', '#f2b134',
-            'Coarse Shelly Sediment', '#b9a67d', 'Sand', '#e3d7b4', '#9aa7b0'],
-          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.08, 12, 0.28, 15, 0.42]
+            'Prominent Reef', '#ff5a2b', 'Reef', '#ff9346', '#ffd166'],
+          // solid enough to find the reef at overview zooms; thins out when zoomed in so the depth
+          // colour and contours underneath stay readable and the outline carries the shape
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'],
+            11, ['match', ['get', 'geology'], 'Prominent Reef', 0.6, 'Reef', 0.48, 0.28],
+            15, ['match', ['get', 'geology'], 'Prominent Reef', 0.3, 'Reef', 0.2, 0.1]]
         } },
       { id: 'geology-line', type: 'line', source: 'cgs_geology',
-        layout: { visibility: 'none' },
-        paint: { 'line-color': '#00121f', 'line-width': 0.3, 'line-opacity': 0.4 } },
+        filter: ['in', ['get', 'geology'], ['literal', ['Prominent Reef', 'Reef', 'Scattered Reef']]],
+        layout: { 'line-join': 'round' },
+        paint: {
+          'line-color': ['match', ['get', 'geology'],
+            'Prominent Reef', '#ff7a4f', 'Reef', '#ffab6b', '#ffd98a'],
+          'line-opacity': 0.95,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 13, 1.1, 16, 2] } },
+      // where the CGS survey stops: beyond this line "no reef drawn" means "not surveyed"
+      { id: 'cgs-extent', type: 'line', source: 'cgs_extent',
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': '#ff9346', 'line-opacity': 0.75, 'line-dasharray': [3, 2.5],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 14, 1.6] } },
       { id: 'contour-waiver', type: 'line', source: 'contours',
         filter: ['==', ['get', 'confident'], 0],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -145,16 +174,18 @@
         } },
       { id: 'dive-circle', type: 'circle', source: 'dive_sites',
         paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 15, 7],
-          'circle-color': ['case', ['==', ['get', 'verified'], false], '#ffb238', '#35c2d6'],
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': 1.6, 'circle-opacity': 0.95
+          // white dot, dark ring: never confusable with a depth or reef colour. Unverified = hollow ring.
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 15, 6.5],
+          'circle-color': '#ffffff',
+          'circle-opacity': ['case', ['==', ['get', 'verified'], false], 0, 1],
+          'circle-stroke-color': ['case', ['==', ['get', 'verified'], false], '#ffffff', '#0b1620'],
+          'circle-stroke-width': ['case', ['==', ['get', 'verified'], false], 2.2, 1.6]
         } },
       { id: 'user-circle', type: 'circle', source: 'user_sites',
         paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 15, 7],
-          'circle-color': '#ffb238', 'circle-stroke-color': '#7a3f00',
-          'circle-stroke-width': 1.6, 'circle-opacity': 0.95
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 15, 6.5],
+          'circle-color': '#c9a7ff', 'circle-stroke-color': '#2b1458',
+          'circle-stroke-width': 1.6, 'circle-opacity': 1
         } },
       { id: 'measure-line', type: 'line', source: 'measure_src', filter: ['==', '$type', 'LineString'],
         paint: { 'line-color': '#35c2d6', 'line-width': 2, 'line-dasharray': [2, 1.4] } },
@@ -187,7 +218,7 @@
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 
   var state = {
-    exag: 1.5, is3d: false, contours: true, sites: true, geology: false,
+    exag: 1.5, is3d: false, contours: true, sites: true, geology: true,
     adminMode: false, previewAsVisitor: false,
     layerConfig: {}, officialFC: fc([]),
   };
@@ -196,6 +227,9 @@
 
   map.on('load', function () {
     map.setTerrain({ source: 'terrain', exaggeration: FLAT_EXAG });   // see set3D() for why not 0
+    // compact attribution starts expanded; fold it to its (i) button so it does not float mid-map
+    var attrib = document.querySelector('.maplibregl-ctrl-attrib');
+    if (attrib) attrib.classList.remove('maplibregl-compact-show');
     wireLayerToggles();
     wireDepthReadout();
     wireGeologyPopups();
@@ -225,17 +259,42 @@
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     });
   }
+  // legend rows follow the layers that are actually drawn
+  function syncLegend() {
+    var b = document.body.classList;
+    b.toggle('hide-geology', !state.geology);
+    b.toggle('show-sediment', !!state.sediment);
+    b.toggle('hide-sites', !state.sites);
+    b.toggle('hide-contours', !state.contours);
+  }
+  function wireLegend() {
+    var btn = byId('legend-toggle'), body = byId('legend-body'), KEY = 'sodwana-legend';
+    function set(open) {
+      body.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      try { localStorage.setItem(KEY, open ? '1' : '0'); } catch (e) {}
+    }
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    // small screens start collapsed so the map is not covered on first load
+    set(saved === null ? !window.matchMedia('(max-width: 720px)').matches : saved === '1');
+    btn.addEventListener('click', function () { set(body.hidden); });
+    syncLegend();
+  }
+  wireLegend();
   function wireLayerToggles() {
     byId('t-relief').addEventListener('change', function (e) { setVis(['relief'], e.target.checked); });
     byId('t-contours').addEventListener('change', function (e) {
       state.contours = e.target.checked;
       setVis(['contour-waiver', 'contour-confident', 'contour-emphasis'], state.contours);
       updateContourLabels();
+      syncLegend();
     });
     byId('t-sites').addEventListener('change', function (e) {
       state.sites = e.target.checked;
       setVis(['dive-circle'], state.sites);
       refreshSiteLabels();
+      syncLegend();
     });
     byId('t-user-sites').addEventListener('change', function (e) { setVis(['user-circle'], e.target.checked); });
     byId('t-entries').addEventListener('change', function (e) { setVis(['entries-circle'], e.target.checked); });
@@ -243,7 +302,13 @@
     byId('t-lidar').addEventListener('change', function (e) { setVis(['icesat2-line'], e.target.checked); });
     byId('t-geology').addEventListener('change', function (e) {
       state.geology = e.target.checked;
-      setVis(['geology-fill', 'geology-line'], state.geology);
+      setVis(['geology-fill', 'geology-line', 'cgs-extent'], state.geology);
+      syncLegend();
+    });
+    byId('t-sediment').addEventListener('change', function (e) {
+      state.sediment = e.target.checked;
+      setVis(['sediment-fill', 'sediment-line'], state.sediment);
+      syncLegend();
     });
     byId('t-3d').addEventListener('change', function (e) { set3D(e.target.checked); });
     byId('exag').addEventListener('input', function (e) {
@@ -281,7 +346,10 @@
       var row = input.closest('.row');
       var visitorHidden = !isEffectiveAdmin() && state.layerConfig[key] === false;
       if (row) row.hidden = visitorHidden;
+      // the sediment toggle is part of the CGS geology layer for gating purposes
+      if (key === 'geology') { var sr = byId('t-sediment').closest('.row'); if (sr) sr.hidden = visitorHidden; }
     });
+    byId('btn-admin').hidden = !state.adminMode;
   }
 
   // Per-cell 1-sigma grid (site/data/sigma_grid.png, ~30 m, 8-bit: sigma = value * quantum, 255 = no
@@ -331,6 +399,7 @@
     function update(lngLat) {
       var sig = sigmaAt(lngLat), el = terrainDepthAt(lngLat);
       var ok = el !== null && el !== undefined && isFinite(el) && el < 0 && el > -2500;
+      byId('readout').classList.remove('idle');
       elDepth.classList.remove('low-conf');
       if (sig === null || !ok) {
         elDepth.textContent = 'Depth: no data';
@@ -382,16 +451,20 @@
   }
 
   function wireGeologyPopups() {
-    map.on('click', 'geology-fill', function (e) {
-      var f = e.features[0]; if (!f) return;
-      var name = f.properties.geology || 'Unclassified';
-      var html = '<div class="site-pop"><h3>CGS substrate</h3>' +
-        '<div class="desc">' + esc(name) + '</div></div>';
-      new maplibregl.Popup({ closeButton: true, offset: 8, maxWidth: '220px' })
-        .setLngLat(e.lngLat).setHTML(html).addTo(map);
+    ['geology-fill', 'sediment-fill'].forEach(function (layer) {
+      map.on('click', layer, function (e) {
+        // a dive-site dot on top of a reef polygon wins the click
+        if (map.queryRenderedFeatures(e.point, { layers: ['dive-circle', 'user-circle', 'prospects-circle'] }).length) return;
+        var f = e.features[0]; if (!f) return;
+        var name = f.properties.geology || 'Unclassified';
+        var html = '<div class="site-pop"><h3>' + esc(name) + '</h3>' +
+          '<div class="meta">Seabed substrate &middot; CGS 2005 survey</div></div>';
+        new maplibregl.Popup({ closeButton: true, offset: 8, maxWidth: '220px' })
+          .setLngLat(e.lngLat).setHTML(html).addTo(map);
+      });
+      map.on('mouseenter', layer, function () { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', layer, function () { map.getCanvas().style.cursor = ''; });
     });
-    map.on('mouseenter', 'geology-fill', function () { map.getCanvas().style.cursor = 'pointer'; });
-    map.on('mouseleave', 'geology-fill', function () { map.getCanvas().style.cursor = ''; });
   }
 
   function wireUserSitePopups() {
@@ -560,6 +633,10 @@
   byId('admin-close').addEventListener('click', function () { closePanel(panels.admin); });
   byId('btn-about').addEventListener('click', function () { openPanel(aboutPanel, true); });
   byId('about-close').addEventListener('click', function () { closePanel(aboutPanel); });
+  // owner tools live behind a quiet link in About: visitors never see a padlock in the toolbar
+  byId('about-owner').addEventListener('click', function () {
+    closePanel(aboutPanel); closeAllSheets(panels.admin); openPanel(panels.admin, false);
+  });
   scrim.addEventListener('click', function () { closePanel(aboutPanel); });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
