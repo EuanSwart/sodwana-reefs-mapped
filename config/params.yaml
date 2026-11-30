@@ -24,12 +24,26 @@ gates:
   depth_bands_m: [0, 5, 10, 15, 20, 25, 30]   # band edges for per-band RMSE/MAE
   max_iterations: 6       # SDB accuracy loop cap
   bias_report_only: true  # Euan's GPS points = validation only, reported not gated/trained
+  # Deploy gate (validate.py --push-gate, run by the git-push hook). The 15-25 m gate above is
+  # NOT lowered and is still reported FAIL; this ceiling only stops a push if that band gets
+  # WORSE than the documented optical-wall baseline (4.14 m since 2026-07-10, RANSAC filter).
+  push:
+    rmse_15_25m_regression_max: 4.5   # baseline 4.14 m + ~0.35 m run-to-run margin
 
 # ---- SDB model (script 04) ----
 sdb:
   train_holdout_split: 0.30   # 30% of ATL24 held out, split BY TRACK (never random)
   split_seed: 42
   atl24_confidence_min: "medium"
+  # 2026-07-10: ported from Bathymetrix-AI (github.com/Nasef2017/Bathymetrix-AI). RANSAC-filters
+  # TRAIN photons on the Stumpf log-ratio before XGBoost ever sees them (drops ~8% as outliers).
+  # Tested end-to-end (pipeline/04 -> 05 -> validate.py) vs the untouched holdout: 15-25m RMSE
+  # 4.90 -> 4.14 m, a genuine ~15% reduction -- still FAILS the 2.5m gate, kept as a partial win,
+  # not a pass. 0-15m RMSE moved 1.37 -> 1.45 m -- still PASSES (cap 1.5) but with a thinner
+  # margin. Kept enabled: real, reproducible improvement on the failing band, no gate broken.
+  # See reports/accuracy_loop.md iteration 2 for full detail and the k-NN residual-stacking idea
+  # that was tested alongside this and rejected (did not help, slightly hurt 0-15m at low k).
+  ransac_filter_enabled: true
   # spectral-only: x,y let XGBoost memorise train-track locations (spatial leakage) -> dropped
   features: ["ln_B1", "ln_B2", "ln_B3", "ln_B4", "B8", "ratio_B2_B3", "ratio_B2_B4"]
   xgboost:
@@ -99,6 +113,8 @@ cgs:
   simplify_deg: 0.00002        # web geojson geometry simplification (~2 m, was ~15 m)
   isobath_densify_deg: 0.0002  # ~20 m spacing when densifying contours into fusion points -- matches isobaths' own native ~21.6 m median vertex spacing, left unchanged
   reef_classes: ["Reef", "Prominent Reef", "Scattered Reef"]
+  extent_close_deg: 0.0005      # ~50 m morphological close when dissolving all substrate polygons into the survey-limit outline (site/data/cgs_extent.geojson); bridges digitising slivers, never extends the outline beyond real polygons by more than this
+  extent_simplify_deg: 0.0001  # ~10 m; the outline is a coverage boundary, not a reef edge
 
 # ---- Dive-log ingest (script 08) ----
 dive_logs:

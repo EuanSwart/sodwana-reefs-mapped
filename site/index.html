@@ -7,18 +7,15 @@
   <meta name="description" content="High-resolution seafloor and reef map of Sodwana Bay, South Africa." />
   <title>Sodwana Bay Bathymetry</title>
   <link rel="stylesheet" href="vendor/maplibre-gl.css" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2026-11-30b" />
 </head>
 <body>
   <div id="map" aria-label="Interactive seafloor map of Sodwana Bay"></div>
 
-  <!-- Top brand bar -->
+  <!-- Title -->
   <header class="panel brand" id="brand">
-    <div class="brand-mark" aria-hidden="true"></div>
-    <div class="brand-text">
-      <h1>Sodwana Bay</h1>
-      <p>Reef &amp; Seafloor Map</p>
-    </div>
+    <h1>Sodwana Bay</h1>
+    <p>Seafloor &amp; reef map</p>
   </header>
 
   <!-- Preview-as-visitor banner (admin only) -->
@@ -27,30 +24,17 @@
     <button class="btn small" id="previewbar-exit" type="button">Exit preview</button>
   </div>
 
-  <!-- Top-right control cluster -->
-  <div class="top-controls">
-    <button class="iconbtn" id="btn-theme" type="button" aria-label="Toggle light or dark theme" title="Toggle theme">
-      <span class="ic ic-moon" aria-hidden="true"></span>
-    </button>
-    <button class="iconbtn" id="btn-about" type="button" aria-label="About and accuracy information" title="About &amp; accuracy">
-      <span class="ic ic-info" aria-hidden="true">i</span>
-    </button>
-    <button class="iconbtn" id="btn-measure" type="button" aria-label="Measure distance" aria-pressed="false" title="Measure distance">
-      <span class="ic ic-ruler" aria-hidden="true"></span>
-    </button>
-    <button class="iconbtn" id="btn-route" type="button" aria-label="Plan a dive route" aria-pressed="false" title="Plan route">
-      <span class="ic ic-route" aria-hidden="true"></span>
-    </button>
-    <button class="iconbtn accent" id="btn-layers" type="button" aria-label="Show layers panel" aria-expanded="false" aria-controls="layers" title="Layers">
-      <span class="ic ic-layers" aria-hidden="true"></span>
-    </button>
-    <button class="iconbtn" id="btn-mysites" type="button" aria-label="My dive sites" aria-expanded="false" aria-controls="mysites" title="My dive sites">
-      <span class="ic ic-pin" aria-hidden="true"></span>
-    </button>
-    <button class="iconbtn" id="btn-admin" type="button" aria-label="Site owner tools" aria-expanded="false" aria-controls="admin" title="Admin">
-      <span class="ic ic-lock" aria-hidden="true"></span>
-    </button>
-  </div>
+  <!-- Toolbar: labelled actions first, then small utility icons -->
+  <nav class="panel toolbar" id="toolbar" aria-label="Map tools">
+    <button class="tbtn" id="btn-layers" type="button" aria-expanded="false" aria-controls="layers"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z"/><path d="m2.5 12.5 9.5 5 9.5-5"/><path d="m2.5 16.5 9.5 5 9.5-5" opacity=".55"/></svg><span>Layers</span></button>
+    <button class="tbtn" id="btn-measure" type="button" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 16.5 3 21 7.5 7.5 21 3 16.5Z"/><path d="m7 12.5 2 2M10 9.5l2 2M13 6.5l2 2"/></svg><span>Measure</span></button>
+    <button class="tbtn" id="btn-route" type="button" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/></svg><span>Route</span></button>
+    <button class="tbtn" id="btn-mysites" type="button" aria-expanded="false" aria-controls="mysites"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg><span>My sites</span></button>
+    <span class="tsep" aria-hidden="true"></span>
+    <button class="tbtn icon" id="btn-theme" type="button" aria-label="Switch light or dark theme" title="Switch theme"><svg class="ico when-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><svg class="ico when-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><span>Theme</span></button>
+    <button class="tbtn icon" id="btn-about" type="button" aria-label="About and accuracy" title="About &amp; accuracy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg><span>About</span></button>
+    <button class="tbtn icon" id="btn-admin" type="button" aria-label="Site owner tools" aria-expanded="false" aria-controls="admin" title="Site owner tools" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg><span>Admin</span></button>
+  </nav>
 
   <!-- Layers panel -->
   <section class="panel sheet" id="layers" role="dialog" aria-label="Map layers" aria-modal="false" hidden>
@@ -59,91 +43,90 @@
       <button class="iconbtn ghost" id="layers-close" type="button" aria-label="Close layers panel">&times;</button>
     </div>
     <div class="sheet-body">
-      <label class="row toggle">
-        <span class="row-label">Colour relief</span>
+      <h3 class="group">Seafloor</h3>
+      <label class="row check">
         <input type="checkbox" id="t-relief" checked />
-        <span class="switch" aria-hidden="true"></span>
+        <span class="box" aria-hidden="true"></span>
+        <span class="row-label">Depth colour</span>
+        <span class="sw sw-ramp" aria-hidden="true"></span>
       </label>
-      <label class="row toggle">
-        <span class="row-label">Depth contours</span>
+      <label class="row check">
         <input type="checkbox" id="t-contours" checked />
-        <span class="switch" aria-hidden="true"></span>
+        <span class="box" aria-hidden="true"></span>
+        <span class="row-label">Depth contours</span>
+        <span class="sw sw-contour" aria-hidden="true"></span>
       </label>
-      <label class="row toggle">
-        <span class="row-label">Dive sites</span>
+      <label class="row check">
+        <input type="checkbox" id="t-geology" checked />
+        <span class="box" aria-hidden="true"></span>
+        <span class="row-label">Reef structure<small>CGS 2005 survey</small></span>
+        <span class="sw sw-reef" aria-hidden="true"></span>
+      </label>
+      <label class="row check">
+        <input type="checkbox" id="t-sediment" />
+        <span class="box" aria-hidden="true"></span>
+        <span class="row-label">Sand &amp; shelly sediment<small>CGS 2005 survey</small></span>
+        <span class="sw sw-sand" aria-hidden="true"></span>
+      </label>
+      <h3 class="group">Diving</h3>
+      <label class="row check">
         <input type="checkbox" id="t-sites" checked />
-        <span class="switch" aria-hidden="true"></span>
+        <span class="box" aria-hidden="true"></span>
+        <span class="row-label">Dive sites</span>
+        <span class="sw sw-site" aria-hidden="true"></span>
       </label>
-      <label class="row toggle">
-        <span class="row-label">My dive sites</span>
+      <label class="row check">
+        <input type="checkbox" id="t-drops" checked />
+        <span class="box" aria-hidden="true"></span>
+        <span class="row-label">Official drop sites<small>2025-03-08 reef co-ordinates list</small></span>
+        <span class="sw sw-drop" aria-hidden="true"></span>
+      </label>
+      <label class="row check">
         <input type="checkbox" id="t-user-sites" checked />
-        <span class="switch" aria-hidden="true"></span>
+        <span class="box" aria-hidden="true"></span>
+        <span class="row-label">My dive sites</span>
+        <span class="sw sw-usersite" aria-hidden="true"></span>
       </label>
-      <label class="row toggle">
-        <span class="row-label">Dive entry points</span>
+      <label class="row check">
         <input type="checkbox" id="t-entries" />
-        <span class="switch" aria-hidden="true"></span>
+        <span class="box" aria-hidden="true"></span>
+        <span class="row-label">Logged entry points</span>
+        <span class="sw sw-entry" aria-hidden="true"></span>
       </label>
-      <label class="row toggle">
-        <span class="row-label">Prospect leads</span>
+      <h3 class="group">Research</h3>
+      <label class="row check">
         <input type="checkbox" id="t-prospects" />
-        <span class="switch" aria-hidden="true"></span>
+        <span class="box" aria-hidden="true"></span>
+        <span class="row-label">Prospect leads<small>unconfirmed: ground-truth first</small></span>
+        <span class="sw sw-prospect" aria-hidden="true"></span>
       </label>
-      <label class="row toggle">
-        <span class="row-label">Lidar tracks</span>
+      <label class="row check">
         <input type="checkbox" id="t-lidar" />
-        <span class="switch" aria-hidden="true"></span>
+        <span class="box" aria-hidden="true"></span>
+        <span class="row-label">ICESat-2 lidar tracks</span>
+        <span class="sw sw-lidar" aria-hidden="true"></span>
       </label>
-      <label class="row toggle">
-        <span class="row-label">Seafloor geology (CGS)</span>
-        <input type="checkbox" id="t-geology" />
-        <span class="switch" aria-hidden="true"></span>
-      </label>
-      <label class="row toggle">
-        <span class="row-label">3D terrain</span>
+      <h3 class="group">View</h3>
+      <label class="row check">
         <input type="checkbox" id="t-3d" />
-        <span class="switch" aria-hidden="true"></span>
+        <span class="box" aria-hidden="true"></span>
+        <span class="row-label">3D terrain</span>
+        <span class="sw sw-none" aria-hidden="true"></span>
       </label>
       <div class="row slider" id="exag-row" hidden>
-        <span class="row-label">Exaggeration <b id="exag-val">1.5&times;</b></span>
+        <span class="row-label">Vertical exaggeration <b id="exag-val">1.5&times;</b></span>
         <input type="range" id="exag" min="1" max="3" step="0.1" value="1.5" aria-label="Terrain exaggeration" />
       </div>
-
-      <div class="legend">
-        <h3>Depth</h3>
-        <div class="ramp" id="ramp" role="img" aria-label="Bathymetric colour ramp from 0 to minus 80 metres"></div>
-        <div class="ramp-labels"><span>0 m</span><span>&minus;40 m</span><span>&minus;80 m</span></div>
-        <div class="legend-key">
-          <span class="hatch-swatch" aria-hidden="true"></span>
-          <span>Reduced-confidence (15&ndash;25 m optical wall / sparse data)</span>
-        </div>
-        <div class="legend-key">
-          <span class="line-swatch dashed" aria-hidden="true"></span>
-          <span>Dashed contour = data-limited</span>
-        </div>
-        <h3 class="legend-sub">CGS substrate</h3>
-        <div class="legend-key">
-          <span class="geo-swatch" style="background:#c1440e" aria-hidden="true"></span>
-          <span>Prominent reef</span>
-        </div>
-        <div class="legend-key">
-          <span class="geo-swatch" style="background:#e8722c" aria-hidden="true"></span>
-          <span>Reef</span>
-        </div>
-        <div class="legend-key">
-          <span class="geo-swatch" style="background:#f2b134" aria-hidden="true"></span>
-          <span>Scattered reef</span>
-        </div>
-        <div class="legend-key">
-          <span class="geo-swatch" style="background:#b9a67d" aria-hidden="true"></span>
-          <span>Coarse shelly sediment</span>
-        </div>
-        <div class="legend-key">
-          <span class="geo-swatch" style="background:#e3d7b4" aria-hidden="true"></span>
-          <span>Sand</span>
-        </div>
-      </div>
     </div>
+  </section>
+
+  <!-- Site information panel: opens when a dive site or drop site is selected -->
+  <section class="panel sheet siteinfo" id="siteinfo" role="dialog" aria-label="Site information" aria-modal="false" hidden>
+    <div class="sheet-head">
+      <h2 id="si-kind">Site</h2>
+      <button class="iconbtn ghost" id="siteinfo-close" type="button" aria-label="Close site information">&times;</button>
+    </div>
+    <div class="sheet-body" id="si-body"></div>
   </section>
 
   <!-- My dive sites panel -->
@@ -321,20 +304,46 @@
       <p>Depths are negative metres below chart datum.</p>
       <p class="warn">Not for navigation.</p>
       <p class="byline">Sodwana Bay, South Africa &middot; by Euan Swart</p>
+      <p class="owner"><button class="linkbtn" id="about-owner" type="button">Site owner tools</button></p>
+    </div>
+  </section>
+
+  <!-- Legend: always on the map, collapsible -->
+  <section class="panel legend-card" id="legend" aria-label="Legend">
+    <button class="legend-toggle" id="legend-toggle" type="button" aria-expanded="true" aria-controls="legend-body">
+      Legend <span class="chev" aria-hidden="true"></span>
+    </button>
+    <div class="legend-body" id="legend-body">
+      <div class="lg-title">Depth</div>
+      <div class="ramp" id="ramp" role="img" aria-label="Depth colour ramp from 0 to minus 80 metres"></div>
+      <div class="ramp-labels"><span>0</span><span>&minus;20</span><span>&minus;40</span><span>&minus;60</span><span>&minus;80 m</span></div>
+      <div class="lg-key"><span class="k hatch"></span>Reduced confidence (15&ndash;25 m, sparse data)</div>
+      <div class="lg-key" data-for="contours"><span class="k dash"></span>Dashed contour: data-limited</div>
+      <div class="lg-title" data-for="geology">Seabed &middot; CGS 2005 survey</div>
+      <div class="lg-key" data-for="geology"><span class="k geo" style="--c:#ff5a2b"></span>Prominent reef</div>
+      <div class="lg-key" data-for="geology"><span class="k geo" style="--c:#ff9346"></span>Reef</div>
+      <div class="lg-key" data-for="geology"><span class="k geo scat" style="--c:#ffd166"></span>Scattered reef</div>
+      <div class="lg-key" data-for="sediment"><span class="k geo" style="--c:#b8a57a"></span>Coarse shelly sediment</div>
+      <div class="lg-key" data-for="sediment"><span class="k geo" style="--c:#e6dbb8"></span>Sand</div>
+      <div class="lg-key" data-for="geology"><span class="k limit"></span>Survey limit (no reef mapped beyond)</div>
+      <div class="lg-title" data-for="sites">Dive sites</div>
+      <div class="lg-key" data-for="sites"><span class="k dot"></span>Verified position</div>
+      <div class="lg-key" data-for="sites"><span class="k dot ring"></span>Unverified position</div>
+      <div class="lg-key" data-for="drops"><span class="k dot drop"></span>Official drop site</div>
     </div>
   </section>
 
   <!-- Depth readout pill -->
-  <div class="readout panel" id="readout" role="status" aria-live="polite">
-    <span class="ro-depth" id="ro-depth">Depth: &mdash;</span>
+  <div class="readout panel idle" id="readout" role="status" aria-live="polite">
+    <span class="ro-depth" id="ro-depth"><span class="hint-hover">Point at the map to read depth</span><span class="hint-touch">Tap the map to read depth</span></span>
     <span class="ro-sep" aria-hidden="true"></span>
-    <span class="ro-ll" id="ro-ll">&mdash;, &mdash;</span>
+    <span class="ro-ll" id="ro-ll"></span>
   </div>
 
   <div class="scrim" id="scrim" hidden></div>
 
   <script src="vendor/maplibre-gl.js"></script>
-  <script src="route.js"></script>
-  <script src="app.js"></script>
+  <script src="route.js?v=2026-11-30b"></script>
+  <script src="app.js?v=2026-11-30b"></script>
 </body>
 </html>

@@ -1,0 +1,2216 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.683283,
+     -27.5347
+    ]
+   },
+   "properties": {
+    "id": "drop-001",
+    "name": "1/4-Mile",
+    "orig_name": "1/4-Mile",
+    "zone": "1/4 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "quarter-mile"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.689067,
+     -27.527983
+    ]
+   },
+   "properties": {
+    "id": "drop-002",
+    "name": "Bikini",
+    "orig_name": "Bikini",
+    "zone": "2 Bikini",
+    "depth_min_m": -22.0,
+    "depth_max_m": -22.0,
+    "notes": "",
+    "guide": [
+     "bikini"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.688433,
+     -27.528883
+    ]
+   },
+   "properties": {
+    "id": "drop-003",
+    "name": "Bikini 2",
+    "orig_name": "Bikini 2",
+    "zone": "2 Bikini",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "bikini"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.688283,
+     -27.529517
+    ]
+   },
+   "properties": {
+    "id": "drop-004",
+    "name": "Bikini 3",
+    "orig_name": "Bikini 3",
+    "zone": "2 Bikini",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "bikini"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.68925,
+     -27.5278
+    ]
+   },
+   "properties": {
+    "id": "drop-005",
+    "name": "Bikini North",
+    "orig_name": "Bikini North",
+    "zone": "2 Bikini",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "bikini"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.689867,
+     -27.527733
+    ]
+   },
+   "properties": {
+    "id": "drop-006",
+    "name": "Hopscotch north",
+    "orig_name": "Hopscotch north",
+    "zone": "2 Bikini",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "hopscotch"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.687017,
+     -27.53155
+    ]
+   },
+   "properties": {
+    "id": "drop-007",
+    "name": "Mellow Yellow south",
+    "orig_name": "Mellow Yellow south",
+    "zone": "2 Bikini",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "mellow-yellow"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.686,
+     -27.52665
+    ]
+   },
+   "properties": {
+    "id": "drop-008",
+    "name": "2 Buoy",
+    "orig_name": "2 Buoy",
+    "zone": "2 Mile",
+    "depth_min_m": -14.0,
+    "depth_max_m": -14.0,
+    "notes": "",
+    "guide": [
+     "two-buoy"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.685917,
+     -27.52655
+    ]
+   },
+   "properties": {
+    "id": "drop-009",
+    "name": "2-Buoy block",
+    "orig_name": "2-Buoy block",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "two-buoy"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.686733,
+     -27.520933
+    ]
+   },
+   "properties": {
+    "id": "drop-010",
+    "name": "4 Buoy",
+    "orig_name": "4 Buoy",
+    "zone": "2 Mile",
+    "depth_min_m": -14.0,
+    "depth_max_m": -14.0,
+    "notes": "",
+    "guide": [
+     "four-buoy"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.686917,
+     -27.52115
+    ]
+   },
+   "properties": {
+    "id": "drop-011",
+    "name": "4-Buoy block",
+    "orig_name": "4-Buoy block",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "four-buoy"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.684483,
+     -27.527983
+    ]
+   },
+   "properties": {
+    "id": "drop-012",
+    "name": "Anton's",
+    "orig_name": "Anton's",
+    "zone": "2 Mile",
+    "depth_min_m": -16.0,
+    "depth_max_m": -16.0,
+    "notes": "",
+    "guide": [
+     "antons"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.684883,
+     -27.527967
+    ]
+   },
+   "properties": {
+    "id": "drop-013",
+    "name": "Antons",
+    "orig_name": "Antons",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "antons"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.684333,
+     -27.527483
+    ]
+   },
+   "properties": {
+    "id": "drop-014",
+    "name": "Antons",
+    "orig_name": "Antons",
+    "zone": "2 Mile",
+    "depth_min_m": -16.0,
+    "depth_max_m": -16.0,
+    "notes": "",
+    "guide": [
+     "antons"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.684483,
+     -27.527833
+    ]
+   },
+   "properties": {
+    "id": "drop-015",
+    "name": "Antons",
+    "orig_name": "Antons",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "antons"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.68465,
+     -27.528233
+    ]
+   },
+   "properties": {
+    "id": "drop-016",
+    "name": "Antons S tip",
+    "orig_name": "Antons S tip",
+    "zone": "2 Mile",
+    "depth_min_m": -16.0,
+    "depth_max_m": -16.0,
+    "notes": "",
+    "guide": [
+     "antons"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.684917,
+     -27.528583
+    ]
+   },
+   "properties": {
+    "id": "drop-017",
+    "name": "Antons south",
+    "orig_name": "Antons south",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "antons"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.686217,
+     -27.52255
+    ]
+   },
+   "properties": {
+    "id": "drop-018",
+    "name": "Arches",
+    "orig_name": "Arches",
+    "zone": "2 Mile",
+    "depth_min_m": -14.0,
+    "depth_max_m": -14.0,
+    "notes": "",
+    "guide": [
+     "arches"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.685583,
+     -27.520283
+    ]
+   },
+   "properties": {
+    "id": "drop-019",
+    "name": "Ash 1",
+    "orig_name": "Ash 1",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.69055,
+     -27.517517
+    ]
+   },
+   "properties": {
+    "id": "drop-020",
+    "name": "Catt N",
+    "orig_name": "Catt N",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.6903,
+     -27.5175
+    ]
+   },
+   "properties": {
+    "id": "drop-021",
+    "name": "Catt Reef",
+    "orig_name": "Catt Reef",
+    "zone": "2 Mile",
+    "depth_min_m": -18.0,
+    "depth_max_m": -18.0,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.685283,
+     -27.526283
+    ]
+   },
+   "properties": {
+    "id": "drop-022",
+    "name": "Caves",
+    "orig_name": "Caves",
+    "zone": "2 Mile",
+    "depth_min_m": -14.0,
+    "depth_max_m": -14.0,
+    "notes": "",
+    "guide": [
+     "caves-overhangs"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.685333,
+     -27.5252
+    ]
+   },
+   "properties": {
+    "id": "drop-023",
+    "name": "Caves & Overhangs",
+    "orig_name": "Caves & Overhangs",
+    "zone": "2 Mile",
+    "depth_min_m": -16.0,
+    "depth_max_m": -16.0,
+    "notes": "",
+    "guide": [
+     "caves-overhangs"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.686933,
+     -27.527117
+    ]
+   },
+   "properties": {
+    "id": "drop-024",
+    "name": "Chain",
+    "orig_name": "Chain",
+    "zone": "2 Mile",
+    "depth_min_m": -14.0,
+    "depth_max_m": -14.0,
+    "notes": "",
+    "guide": [
+     "northern-chain"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.68615,
+     -27.526033
+    ]
+   },
+   "properties": {
+    "id": "drop-025",
+    "name": "Chain Pieter",
+    "orig_name": "Chain Pieter",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.6858,
+     -27.524
+    ]
+   },
+   "properties": {
+    "id": "drop-026",
+    "name": "Coral Gardens",
+    "orig_name": "Coral Gardens",
+    "zone": "2 Mile",
+    "depth_min_m": -14.0,
+    "depth_max_m": -14.0,
+    "notes": "",
+    "guide": [
+     "coral-gardens"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.687717,
+     -27.5214
+    ]
+   },
+   "properties": {
+    "id": "drop-027",
+    "name": "Grand Central",
+    "orig_name": "Grand Central",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.693667,
+     -27.520067
+    ]
+   },
+   "properties": {
+    "id": "drop-028",
+    "name": "Grave",
+    "orig_name": "Grave",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "deep-sponge"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.695567,
+     -27.511267
+    ]
+   },
+   "properties": {
+    "id": "drop-029",
+    "name": "Hot Spots south",
+    "orig_name": "Hot Spots south",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "hotspot"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.695317,
+     -27.510917
+    ]
+   },
+   "properties": {
+    "id": "drop-030",
+    "name": "Hot spots north",
+    "orig_name": "Hot spots north",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "hotspot"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.6959,
+     -27.510817
+    ]
+   },
+   "properties": {
+    "id": "drop-031",
+    "name": "Hotspots",
+    "orig_name": "Hotspots",
+    "zone": "2 Mile",
+    "depth_min_m": -30.0,
+    "depth_max_m": -30.0,
+    "notes": "",
+    "guide": [
+     "hotspot"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.686333,
+     -27.520167
+    ]
+   },
+   "properties": {
+    "id": "drop-032",
+    "name": "Pinnacle",
+    "orig_name": "Pinnacle",
+    "zone": "2 Mile",
+    "depth_min_m": -14.0,
+    "depth_max_m": -14.0,
+    "notes": "",
+    "guide": [
+     "pinnacles"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.686483,
+     -27.519883
+    ]
+   },
+   "properties": {
+    "id": "drop-033",
+    "name": "Pinnacles",
+    "orig_name": "Pinnacles",
+    "zone": "2 Mile",
+    "depth_min_m": -14.0,
+    "depth_max_m": -14.0,
+    "notes": "",
+    "guide": [
+     "pinnacles"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.686317,
+     -27.519117
+    ]
+   },
+   "properties": {
+    "id": "drop-034",
+    "name": "Pinnacles block",
+    "orig_name": "Pinnacles block",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "pinnacles"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.686317,
+     -27.51985
+    ]
+   },
+   "properties": {
+    "id": "drop-035",
+    "name": "Pinnacles south",
+    "orig_name": "Pinnacles south",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "pinnacles"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.685917,
+     -27.528783
+    ]
+   },
+   "properties": {
+    "id": "drop-036",
+    "name": "S - Chain",
+    "orig_name": "S - Chain",
+    "zone": "2 Mile",
+    "depth_min_m": -18.0,
+    "depth_max_m": -18.0,
+    "notes": "",
+    "guide": [
+     "southern-chain"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.68995,
+     -27.517733
+    ]
+   },
+   "properties": {
+    "id": "drop-037",
+    "name": "Simon's Cave",
+    "orig_name": "Simon's Cave",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "simons-cave"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.690233,
+     -27.517567
+    ]
+   },
+   "properties": {
+    "id": "drop-038",
+    "name": "Simons",
+    "orig_name": "Simons",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "simons-cave"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.691083,
+     -27.516783
+    ]
+   },
+   "properties": {
+    "id": "drop-039",
+    "name": "Tiles 1",
+    "orig_name": "Tiles 1",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.688517,
+     -27.518183
+    ]
+   },
+   "properties": {
+    "id": "drop-040",
+    "name": "Wayne's World",
+    "orig_name": "Wayne's World",
+    "zone": "2 Mile",
+    "depth_min_m": -14.0,
+    "depth_max_m": -14.0,
+    "notes": "",
+    "guide": [
+     "waynes-world"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.68805,
+     -27.517983
+    ]
+   },
+   "properties": {
+    "id": "drop-041",
+    "name": "Waynes World",
+    "orig_name": "Waynes World",
+    "zone": "2 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "waynes-world"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.685083,
+     -27.528333
+    ]
+   },
+   "properties": {
+    "id": "drop-042",
+    "name": "Zambi Alley",
+    "orig_name": "Zambi Alley",
+    "zone": "2 Mile",
+    "depth_min_m": -16.0,
+    "depth_max_m": -16.0,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.695667,
+     -27.519817
+    ]
+   },
+   "properties": {
+    "id": "drop-043",
+    "name": "Deep Sponge",
+    "orig_name": "Deep Sponge",
+    "zone": "2 Outside",
+    "depth_min_m": -35.0,
+    "depth_max_m": -35.0,
+    "notes": "",
+    "guide": [
+     "deep-sponge"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.693567,
+     -27.52025
+    ]
+   },
+   "properties": {
+    "id": "drop-044",
+    "name": "Deep Sponge / Tombstone",
+    "orig_name": "Deep Sponge / Tombstone",
+    "zone": "2 Outside",
+    "depth_min_m": -30.0,
+    "depth_max_m": -30.0,
+    "notes": "",
+    "guide": [
+     "deep-sponge"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.690833,
+     -27.51605
+    ]
+   },
+   "properties": {
+    "id": "drop-045",
+    "name": "Deep Sponge 2",
+    "orig_name": "Deep Sponge 2",
+    "zone": "2 Outside",
+    "depth_min_m": -30.0,
+    "depth_max_m": -30.0,
+    "notes": "",
+    "guide": [
+     "deep-sponge"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.688217,
+     -27.519817
+    ]
+   },
+   "properties": {
+    "id": "drop-046",
+    "name": "Sponge",
+    "orig_name": "Sponge",
+    "zone": "2 Outside",
+    "depth_min_m": -35.0,
+    "depth_max_m": -35.0,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.69205,
+     -27.519083
+    ]
+   },
+   "properties": {
+    "id": "drop-047",
+    "name": "Sponge",
+    "orig_name": "Sponge",
+    "zone": "2 Outside",
+    "depth_min_m": -19.0,
+    "depth_max_m": -19.0,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.691667,
+     -27.527667
+    ]
+   },
+   "properties": {
+    "id": "drop-048",
+    "name": "Roonies",
+    "orig_name": "Roonies",
+    "zone": "2 Roonies",
+    "depth_min_m": -30.0,
+    "depth_max_m": -30.0,
+    "notes": "",
+    "guide": [
+     "roonies"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.691783,
+     -27.527567
+    ]
+   },
+   "properties": {
+    "id": "drop-049",
+    "name": "Roonies north",
+    "orig_name": "Roonies north",
+    "zone": "2 Roonies",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "roonies"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.682917,
+     -27.52955
+    ]
+   },
+   "properties": {
+    "id": "drop-050",
+    "name": "Stringer",
+    "orig_name": "Stringer",
+    "zone": "2 Stringer",
+    "depth_min_m": -14.0,
+    "depth_max_m": -14.0,
+    "notes": "",
+    "guide": [
+     "little-stringer",
+     "big-stringer"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.6828,
+     -27.529733
+    ]
+   },
+   "properties": {
+    "id": "drop-051",
+    "name": "Stringer",
+    "orig_name": "Stringer",
+    "zone": "2 Stringer",
+    "depth_min_m": -14.0,
+    "depth_max_m": -14.0,
+    "notes": "",
+    "guide": [
+     "little-stringer",
+     "big-stringer"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.688217,
+     -27.4992
+    ]
+   },
+   "properties": {
+    "id": "drop-052",
+    "name": "3 mile",
+    "orig_name": "3 mile",
+    "zone": "3 Mile",
+    "depth_min_m": -23.0,
+    "depth_max_m": -23.0,
+    "notes": "Source sheet also flagged possible alt longitude E032°41.265' — unresolved/uncertain.",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.693767,
+     -27.501667
+    ]
+   },
+   "properties": {
+    "id": "drop-053",
+    "name": "Pin",
+    "orig_name": "Pin",
+    "zone": "3 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.703333,
+     -27.493333
+    ]
+   },
+   "properties": {
+    "id": "drop-054",
+    "name": "Canyon",
+    "orig_name": "Canyon",
+    "zone": "5 Canyon",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.703333,
+     -27.493333
+    ]
+   },
+   "properties": {
+    "id": "drop-055",
+    "name": "Canyon Wall",
+    "orig_name": "Canyon Wall",
+    "zone": "5 Canyon",
+    "depth_min_m": -38.0,
+    "depth_max_m": -46.0,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.6924,
+     -27.488917
+    ]
+   },
+   "properties": {
+    "id": "drop-056",
+    "name": "Fusilier",
+    "orig_name": "Fusilier",
+    "zone": "5 Fusilier",
+    "depth_min_m": -21.0,
+    "depth_max_m": -21.0,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.692367,
+     -27.488917
+    ]
+   },
+   "properties": {
+    "id": "drop-057",
+    "name": "Fusilier",
+    "orig_name": "Fusilier",
+    "zone": "5 Fusilier",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.69935,
+     -27.496833
+    ]
+   },
+   "properties": {
+    "id": "drop-058",
+    "name": "5 Mile - Lettuce",
+    "orig_name": "5 Mile - Lettuce",
+    "zone": "5 Mile",
+    "depth_min_m": -30.0,
+    "depth_max_m": -30.0,
+    "notes": "lettuce coral",
+    "guide": [
+     "lettuce"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.69265,
+     -27.4925
+    ]
+   },
+   "properties": {
+    "id": "drop-059",
+    "name": "5 mile",
+    "orig_name": "5 mile",
+    "zone": "5 Mile",
+    "depth_min_m": -23.0,
+    "depth_max_m": -23.0,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.7032,
+     -27.495017
+    ]
+   },
+   "properties": {
+    "id": "drop-060",
+    "name": "5 pin",
+    "orig_name": "5 pin",
+    "zone": "5 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.70225,
+     -27.492183
+    ]
+   },
+   "properties": {
+    "id": "drop-061",
+    "name": "Cabbage",
+    "orig_name": "Cabbage",
+    "zone": "5 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.703,
+     -27.49255
+    ]
+   },
+   "properties": {
+    "id": "drop-062",
+    "name": "Gotham",
+    "orig_name": "Gotham",
+    "zone": "5 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "gotham"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.7017,
+     -27.49405
+    ]
+   },
+   "properties": {
+    "id": "drop-063",
+    "name": "Pachycerus",
+    "orig_name": "Pachycerus",
+    "zone": "5 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.69325,
+     -27.491917
+    ]
+   },
+   "properties": {
+    "id": "drop-064",
+    "name": "Pothole",
+    "orig_name": "Pothole",
+    "zone": "5 Mile",
+    "depth_min_m": -22.0,
+    "depth_max_m": -22.0,
+    "notes": "",
+    "guide": [
+     "pothole"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.693067,
+     -27.491733
+    ]
+   },
+   "properties": {
+    "id": "drop-065",
+    "name": "Pothole",
+    "orig_name": "Pothole",
+    "zone": "5 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "pothole"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.68975,
+     -27.48815
+    ]
+   },
+   "properties": {
+    "id": "drop-066",
+    "name": "Ribbon",
+    "orig_name": "Ribbon",
+    "zone": "5 Mile",
+    "depth_min_m": -19.0,
+    "depth_max_m": -19.0,
+    "notes": "",
+    "guide": [
+     "little-ribbon",
+     "big-ribbon"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.688867,
+     -27.48885
+    ]
+   },
+   "properties": {
+    "id": "drop-067",
+    "name": "Ribbon",
+    "orig_name": "Ribbon",
+    "zone": "5 Mile",
+    "depth_min_m": -19.0,
+    "depth_max_m": -19.0,
+    "notes": "",
+    "guide": [
+     "little-ribbon",
+     "big-ribbon"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.689517,
+     -27.489783
+    ]
+   },
+   "properties": {
+    "id": "drop-068",
+    "name": "Ribbon",
+    "orig_name": "Ribbon",
+    "zone": "5 Mile",
+    "depth_min_m": -19.0,
+    "depth_max_m": -19.0,
+    "notes": "",
+    "guide": [
+     "little-ribbon",
+     "big-ribbon"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.689667,
+     -27.48875
+    ]
+   },
+   "properties": {
+    "id": "drop-069",
+    "name": "Ribbon",
+    "orig_name": "Ribbon",
+    "zone": "5 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "little-ribbon",
+     "big-ribbon"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.689783,
+     -27.48885
+    ]
+   },
+   "properties": {
+    "id": "drop-070",
+    "name": "Ribbon",
+    "orig_name": "Ribbon",
+    "zone": "5 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "little-ribbon",
+     "big-ribbon"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.689733,
+     -27.48885
+    ]
+   },
+   "properties": {
+    "id": "drop-071",
+    "name": "Ribbon North",
+    "orig_name": "Ribbon North",
+    "zone": "5 Mile",
+    "depth_min_m": -19.0,
+    "depth_max_m": -19.0,
+    "notes": "",
+    "guide": [
+     "little-ribbon",
+     "big-ribbon"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.689283,
+     -27.49015
+    ]
+   },
+   "properties": {
+    "id": "drop-072",
+    "name": "Ribbon south",
+    "orig_name": "Ribbon south",
+    "zone": "5 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "little-ribbon",
+     "big-ribbon"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.708083,
+     -27.462067
+    ]
+   },
+   "properties": {
+    "id": "drop-073",
+    "name": "Snapper",
+    "orig_name": "Snapper",
+    "zone": "6 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.712017,
+     -27.45115
+    ]
+   },
+   "properties": {
+    "id": "drop-074",
+    "name": "7 Mile - Northern Wall",
+    "orig_name": "7 Mile - Northern Wall",
+    "zone": "7 Mile",
+    "depth_min_m": -22.0,
+    "depth_max_m": -22.0,
+    "notes": "",
+    "guide": [
+     "seven-mile"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.695483,
+     -27.451767
+    ]
+   },
+   "properties": {
+    "id": "drop-075",
+    "name": "7 mile North",
+    "orig_name": "7 mile North",
+    "zone": "7 Mile",
+    "depth_min_m": -22.0,
+    "depth_max_m": -22.0,
+    "notes": "",
+    "guide": [
+     "seven-mile"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.711017,
+     -27.452867
+    ]
+   },
+   "properties": {
+    "id": "drop-076",
+    "name": "7 mile South",
+    "orig_name": "7 mile South",
+    "zone": "7 Mile",
+    "depth_min_m": -22.0,
+    "depth_max_m": -22.0,
+    "notes": "",
+    "guide": [
+     "seven-mile"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.71215,
+     -27.451167
+    ]
+   },
+   "properties": {
+    "id": "drop-077",
+    "name": "7-Mile north",
+    "orig_name": "7-Mile north",
+    "zone": "7 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "seven-mile"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.71165,
+     -27.450533
+    ]
+   },
+   "properties": {
+    "id": "drop-078",
+    "name": "Amphitheatre",
+    "orig_name": "Amphitheatre",
+    "zone": "7 Mile",
+    "depth_min_m": -20.0,
+    "depth_max_m": -20.0,
+    "notes": "",
+    "guide": [
+     "seven-mile"
+    ],
+    "guide_match": "zone",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.711,
+     -27.452683
+    ]
+   },
+   "properties": {
+    "id": "drop-079",
+    "name": "Castle R",
+    "orig_name": "Castle R",
+    "zone": "7 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "seven-mile"
+    ],
+    "guide_match": "zone",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.711267,
+     -27.453
+    ]
+   },
+   "properties": {
+    "id": "drop-080",
+    "name": "Mushroom Rocks",
+    "orig_name": "Mushroom Rocks",
+    "zone": "7 Mile",
+    "depth_min_m": -22.0,
+    "depth_max_m": -22.0,
+    "notes": "",
+    "guide": [
+     "mushroom-rocks"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.713317,
+     -27.445517
+    ]
+   },
+   "properties": {
+    "id": "drop-081",
+    "name": "8 Mile - 2",
+    "orig_name": "8 Mile - 2",
+    "zone": "8 Mile",
+    "depth_min_m": -19.0,
+    "depth_max_m": -19.0,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.713917,
+     -27.443
+    ]
+   },
+   "properties": {
+    "id": "drop-082",
+    "name": "8 Mile - Ramseys",
+    "orig_name": "8 Mile - Ramseys",
+    "zone": "8 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "ramseys"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.713917,
+     -27.443167
+    ]
+   },
+   "properties": {
+    "id": "drop-083",
+    "name": "8 mile",
+    "orig_name": "8 mile",
+    "zone": "8 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.713917,
+     -27.441817
+    ]
+   },
+   "properties": {
+    "id": "drop-084",
+    "name": "8-Mile 3",
+    "orig_name": "8-Mile 3",
+    "zone": "8 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.727883,
+     -27.41345
+    ]
+   },
+   "properties": {
+    "id": "drop-085",
+    "name": "9 Mile - Green Tree",
+    "orig_name": "9 Mile - Green Tree",
+    "zone": "9 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "nine-mile"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.72815,
+     -27.413483
+    ]
+   },
+   "properties": {
+    "id": "drop-086",
+    "name": "9 tree",
+    "orig_name": "9 tree",
+    "zone": "9 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "nine-mile"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.723383,
+     -27.418933
+    ]
+   },
+   "properties": {
+    "id": "drop-087",
+    "name": "Breaking Waters",
+    "orig_name": "Breaking Waters",
+    "zone": "9 Mile",
+    "depth_min_m": -16.0,
+    "depth_max_m": -16.0,
+    "notes": "",
+    "guide": [
+     "nine-mile"
+    ],
+    "guide_match": "zone",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.725,
+     -27.420267
+    ]
+   },
+   "properties": {
+    "id": "drop-088",
+    "name": "drop off",
+    "orig_name": "drop off",
+    "zone": "9 Mile",
+    "depth_min_m": -23.0,
+    "depth_max_m": -23.0,
+    "notes": "",
+    "guide": [
+     "nine-mile"
+    ],
+    "guide_match": "zone",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.728217,
+     -27.4135
+    ]
+   },
+   "properties": {
+    "id": "drop-089",
+    "name": "tree",
+    "orig_name": "tree",
+    "zone": "9 Mile",
+    "depth_min_m": null,
+    "depth_max_m": null,
+    "notes": "",
+    "guide": [
+     "nine-mile"
+    ],
+    "guide_match": "name",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     32.6714,
+     -27.610233
+    ]
+   },
+   "properties": {
+    "id": "drop-090",
+    "name": "Diepgat South",
+    "orig_name": "Diepgat South",
+    "zone": "South",
+    "depth_min_m": -64.0,
+    "depth_max_m": -64.0,
+    "notes": "",
+    "guide": [],
+    "guide_match": "none",
+    "in_aoi": true,
+    "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
+   }
+  }
+ ]
+}

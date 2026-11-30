@@ -6,6 +6,10 @@
   var AOI = [32.62, -27.62, 32.82, -27.32];
   var CENTER = [32.72, -27.47];
   var TILE_MINZOOM = 8, TILE_MAXZOOM = 15;
+  // Bump whenever site/tiles or site/data are regenerated: browsers (and GitHub Pages) cache tiles,
+  // so without a new query string returning visitors keep seeing the previous depth model.
+  var DATA_VERSION = '2026-11-30b';
+  var FLAT_EXAG = 0.001;   // 2D terrain exaggeration (see set3D)
   var USER_SITES_KEY = 'sodwana-user-sites-v1';
   var OFFICIAL_ID = 'official';
 
@@ -50,46 +54,93 @@
     sources: {
       relief: {
         type: 'raster',
-        tiles: ['tiles/relief/{z}/{x}/{y}.png'],
+        tiles: ['tiles/relief/{z}/{x}/{y}.png?v=' + DATA_VERSION],
         tileSize: 256, minzoom: TILE_MINZOOM, maxzoom: TILE_MAXZOOM, bounds: AOI,
         attribution: 'Sodwana Bay Bathymetry | Euan Swart'
       },
       terrain: {
         type: 'raster-dem',
-        tiles: ['tiles/terrain/{z}/{x}/{y}.png'],
+        tiles: ['tiles/terrain/{z}/{x}/{y}.png?v=' + DATA_VERSION],
         tileSize: 256, minzoom: TILE_MINZOOM, maxzoom: TILE_MAXZOOM, bounds: AOI,
         encoding: 'terrarium'
       },
-      contours: { type: 'geojson', data: 'data/contours.geojson' },
-      cgs_geology: { type: 'geojson', data: 'data/cgs_geology.geojson' },
+      land: { type: 'geojson', data: 'data/land.geojson?v=' + DATA_VERSION },
+      contours: { type: 'geojson', data: 'data/contours.geojson?v=' + DATA_VERSION },
+      cgs_geology: { type: 'geojson', data: 'data/cgs_geology.geojson?v=' + DATA_VERSION },
+      cgs_extent: { type: 'geojson', data: 'data/cgs_extent.geojson?v=' + DATA_VERSION },
       dive_sites: { type: 'geojson', data: fc([]) },
+      drop_sites: { type: 'geojson', data: fc([]) },
+      selected_site: { type: 'geojson', data: fc([]) },
       icesat2: { type: 'geojson', data: 'data/icesat2_tracks.geojson' },
-      prospects: { type: 'geojson', data: 'data/prospects.geojson' },
-      dive_entries: { type: 'geojson', data: 'data/dive_entries.geojson' },
+      prospects: { type: 'geojson', data: 'data/prospects.geojson?v=' + DATA_VERSION },
+      dive_entries: { type: 'geojson', data: 'data/dive_entries.geojson?v=' + DATA_VERSION },
       user_sites: { type: 'geojson', data: fc([]) },
       measure_src: { type: 'geojson', data: fc([]) },
       route_src: { type: 'geojson', data: fc([]) }
     },
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': '#070d15' } },
+      // land / inland lakes / coastline from the Sentinel-2 land mask, so the coast reads at a glance
+      // instead of land being the same colour as unmapped deep water (colours swap with the theme)
+      { id: 'land-fill', type: 'fill', source: 'land', filter: ['==', ['get', 'class'], 'land'],
+        paint: { 'fill-color': '#1d1f1e', 'fill-antialias': true } },
+      { id: 'lake-fill', type: 'fill', source: 'land', filter: ['==', ['get', 'class'], 'lake'],
+        paint: { 'fill-color': '#0d1a26' } },
       { id: 'relief', type: 'raster', source: 'relief',
         paint: { 'raster-opacity': 1, 'raster-resampling': 'linear' } },
-      { id: 'geology-fill', type: 'fill', source: 'cgs_geology',
+      { id: 'coastline', type: 'line', source: 'land', filter: ['==', ['get', 'class'], 'land'],
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': '#6f8290', 'line-opacity': 0.55,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.4, 15, 1.1] } },
+      // CGS 2005 substrate. Reef classes are ON by default (the reef structure is what divers come
+      // for); sand / shelly sediment is off by default because filling the whole shelf in beige hides
+      // the depth colour. Warm hues sit opposite the blue depth ramp so reef reads at a glance.
+      { id: 'sediment-fill', type: 'fill', source: 'cgs_geology',
+        filter: ['in', ['get', 'geology'], ['literal', ['Sand', 'Coarse Shelly Sediment']]],
         layout: { visibility: 'none' },
         paint: {
+          'fill-color': ['match', ['get', 'geology'], 'Coarse Shelly Sediment', '#b8a57a', '#e6dbb8'],
+          'fill-opacity': 0.32
+        } },
+      { id: 'sediment-line', type: 'line', source: 'cgs_geology',
+        filter: ['in', ['get', 'geology'], ['literal', ['Sand', 'Coarse Shelly Sediment']]],
+        layout: { visibility: 'none' },
+        paint: { 'line-color': '#d9cba0', 'line-opacity': 0.5,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.3, 15, 0.8] } },
+      { id: 'geology-fill', type: 'fill', source: 'cgs_geology',
+        filter: ['in', ['get', 'geology'], ['literal', ['Prominent Reef', 'Reef', 'Scattered Reef']]],
+        paint: {
           'fill-color': ['match', ['get', 'geology'],
-            'Prominent Reef', '#c1440e', 'Reef', '#e8722c', 'Scattered Reef', '#f2b134',
-            'Coarse Shelly Sediment', '#b9a67d', 'Sand', '#e3d7b4', '#9aa7b0'],
-          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.08, 12, 0.28, 15, 0.42]
+            'Prominent Reef', '#ff5a2b', 'Reef', '#ff9346', '#ffd166'],
+          // solid enough to find the reef at overview zooms; thins out when zoomed in so the depth
+          // colour and contours underneath stay readable and the outline carries the shape
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'],
+            11, ['match', ['get', 'geology'], 'Prominent Reef', 0.6, 'Reef', 0.48, 0.28],
+            15, ['match', ['get', 'geology'], 'Prominent Reef', 0.3, 'Reef', 0.2, 0.1]]
         } },
       { id: 'geology-line', type: 'line', source: 'cgs_geology',
-        layout: { visibility: 'none' },
-        paint: { 'line-color': '#00121f', 'line-width': 0.3, 'line-opacity': 0.4 } },
+        filter: ['in', ['get', 'geology'], ['literal', ['Prominent Reef', 'Reef', 'Scattered Reef']]],
+        layout: { 'line-join': 'round' },
+        paint: {
+          'line-color': ['match', ['get', 'geology'],
+            'Prominent Reef', '#ff7a4f', 'Reef', '#ffab6b', '#ffd98a'],
+          'line-opacity': 0.95,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 13, 1.1, 16, 2] } },
+      // where the CGS survey stops: beyond this line "no reef drawn" means "not surveyed"
+      { id: 'cgs-extent', type: 'line', source: 'cgs_extent',
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': '#ff9346', 'line-opacity': 0.75, 'line-dasharray': [3, 2.5],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 14, 1.6] } },
       { id: 'contour-waiver', type: 'line', source: 'contours',
         filter: ['==', ['get', 'confident'], 0],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#93c6d6', 'line-opacity': 0.42, 'line-dasharray': [2, 2.2],
+          'line-color': '#93c6d6', 'line-dasharray': [2, 2.2],
+          // low-confidence isobaths: only the emphasised levels at overview zooms, the rest fade in
+          // from z12 - otherwise the hatched deep band reads as a tangle of dashes
+          'line-opacity': ['interpolate', ['linear'], ['zoom'],
+            11, ['case', ['==', ['get', 'emphasis'], 1], 0.42, 0],
+            13.5, ['case', ['==', ['get', 'emphasis'], 1], 0.45, 0.32]],
           'line-width': ['interpolate', ['linear'], ['zoom'],
             10, ['case', ['==', ['get', 'emphasis'], 1], 1.2, 0.6],
             15, ['case', ['==', ['get', 'emphasis'], 1], 2.4, 1.1]]
@@ -125,16 +176,30 @@
         } },
       { id: 'dive-circle', type: 'circle', source: 'dive_sites',
         paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 15, 7],
-          'circle-color': ['case', ['==', ['get', 'verified'], false], '#ffb238', '#35c2d6'],
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': 1.6, 'circle-opacity': 0.95
+          // white dot, dark ring: never confusable with a depth or reef colour. Unverified = hollow ring.
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 15, 6.5],
+          'circle-color': '#ffffff',
+          'circle-opacity': ['case', ['==', ['get', 'verified'], false], 0, 1],
+          'circle-stroke-color': ['case', ['==', ['get', 'verified'], false], '#ffffff', '#0b1620'],
+          'circle-stroke-width': ['case', ['==', ['get', 'verified'], false], 2.2, 1.6]
+        } },
+      // official drop sites (2025-03-08 co-ordinates list): lime dot, dark ring - a hue no data layer uses
+      { id: 'drop-circle', type: 'circle', source: 'drop_sites',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3, 15, 6],
+          'circle-color': '#d4ff3a', 'circle-stroke-color': '#1f2a00', 'circle-stroke-width': 1.5
+        } },
+      // ring around whichever site the info panel is showing
+      { id: 'selected-ring', type: 'circle', source: 'selected_site',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 8, 15, 13],
+          'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5
         } },
       { id: 'user-circle', type: 'circle', source: 'user_sites',
         paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 15, 7],
-          'circle-color': '#ffb238', 'circle-stroke-color': '#7a3f00',
-          'circle-stroke-width': 1.6, 'circle-opacity': 0.95
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 15, 6.5],
+          'circle-color': '#c9a7ff', 'circle-stroke-color': '#2b1458',
+          'circle-stroke-width': 1.6, 'circle-opacity': 1
         } },
       { id: 'measure-line', type: 'line', source: 'measure_src', filter: ['==', '$type', 'LineString'],
         paint: { 'line-color': '#35c2d6', 'line-width': 2, 'line-dasharray': [2, 1.4] } },
@@ -154,6 +219,12 @@
     attributionControl: false, hash: true
   });
   window.__map = map;
+  // MapLibre only listens for WINDOW resizes; if the container changes size on its own (embedding
+  // panes, mobile address-bar collapse, orientation change) the canvas stays at its first size and
+  // the map draws in one corner. Follow the container instead.
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { map.resize(); }).observe(map.getContainer());
+  }
   map.on('error', function (e) { console.warn('map resource issue (non-fatal):', e && e.error && e.error.message); });
 
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
@@ -161,7 +232,7 @@
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 
   var state = {
-    exag: 1.5, is3d: false, contours: true, sites: true, geology: false,
+    exag: 1.5, is3d: false, contours: true, sites: true, drops: true, geology: true,
     adminMode: false, previewAsVisitor: false,
     layerConfig: {}, officialFC: fc([]),
   };
@@ -169,15 +240,18 @@
   function isEffectiveAdmin() { return state.adminMode && !state.previewAsVisitor; }
 
   map.on('load', function () {
-    // exaggeration 0 (not 1) in the default 2D view — see the comment in set3D() for why:
-    // nonzero exaggeration displaces the mesh at nodata/land edges into visible spikes.
-    map.setTerrain({ source: 'terrain', exaggeration: 0 });
+    map.setTerrain({ source: 'terrain', exaggeration: FLAT_EXAG });   // see set3D() for why not 0
+    // compact attribution starts expanded; fold it to its (i) button so it does not float mid-map
+    var attrib = document.querySelector('.maplibregl-ctrl-attrib');
+    if (attrib) attrib.classList.remove('maplibregl-compact-show');
     wireLayerToggles();
     wireDepthReadout();
     wireGeologyPopups();
     wireUserSitePopups();
     wireProspectPopups();
-    fetch('data/layer_config.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+    wireSiteInfo();
+    loadDropSites();
+    fetch('data/layer_config.json?v=' + DATA_VERSION).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
       .then(function (cfg) {
         state.layerConfig = cfg || {};
         state.adminMode = (function () { try { return sessionStorage.getItem('sb-admin') === '1'; } catch (e) { return false; } })();
@@ -188,9 +262,12 @@
         initMeasure();
         initRoute();
       });
-    map.on('moveend', updateContourLabels);
-    map.on('zoom', refreshSiteLabels);
-    updateContourLabels();
+    // site labels first (their screen boxes are what contour labels must avoid), then contour labels;
+    // moveend also covers zoom / rotate / pitch
+    function relabel() { refreshSiteLabels(); updateContourLabels(); }
+    map.on('moveend', relabel);
+    map.on('resize', relabel);
+    relabel();
   });
 
   function setVis(ids, on) {
@@ -198,17 +275,49 @@
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     });
   }
+  // legend rows follow the layers that are actually drawn
+  function syncLegend() {
+    var b = document.body.classList;
+    b.toggle('hide-geology', !state.geology);
+    b.toggle('show-sediment', !!state.sediment);
+    b.toggle('hide-sites', !state.sites);
+    b.toggle('hide-drops', !state.drops);
+    b.toggle('hide-contours', !state.contours);
+  }
+  function wireLegend() {
+    var btn = byId('legend-toggle'), body = byId('legend-body'), KEY = 'sodwana-legend';
+    function set(open) {
+      body.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      try { localStorage.setItem(KEY, open ? '1' : '0'); } catch (e) {}
+    }
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    // small screens start collapsed so the map is not covered on first load
+    set(saved === null ? !window.matchMedia('(max-width: 720px)').matches : saved === '1');
+    btn.addEventListener('click', function () { set(body.hidden); });
+    syncLegend();
+  }
+  wireLegend();
   function wireLayerToggles() {
     byId('t-relief').addEventListener('change', function (e) { setVis(['relief'], e.target.checked); });
     byId('t-contours').addEventListener('change', function (e) {
       state.contours = e.target.checked;
       setVis(['contour-waiver', 'contour-confident', 'contour-emphasis'], state.contours);
       updateContourLabels();
+      syncLegend();
     });
     byId('t-sites').addEventListener('change', function (e) {
       state.sites = e.target.checked;
       setVis(['dive-circle'], state.sites);
       refreshSiteLabels();
+      syncLegend();
+    });
+    byId('t-drops').addEventListener('change', function (e) {
+      state.drops = e.target.checked;
+      setVis(['drop-circle'], state.drops);
+      refreshSiteLabels();
+      syncLegend();
     });
     byId('t-user-sites').addEventListener('change', function (e) { setVis(['user-circle'], e.target.checked); });
     byId('t-entries').addEventListener('change', function (e) { setVis(['entries-circle'], e.target.checked); });
@@ -216,7 +325,13 @@
     byId('t-lidar').addEventListener('change', function (e) { setVis(['icesat2-line'], e.target.checked); });
     byId('t-geology').addEventListener('change', function (e) {
       state.geology = e.target.checked;
-      setVis(['geology-fill', 'geology-line'], state.geology);
+      setVis(['geology-fill', 'geology-line', 'cgs-extent'], state.geology);
+      syncLegend();
+    });
+    byId('t-sediment').addEventListener('change', function (e) {
+      state.sediment = e.target.checked;
+      setVis(['sediment-fill', 'sediment-line'], state.sediment);
+      syncLegend();
     });
     byId('t-3d').addEventListener('change', function (e) { set3D(e.target.checked); });
     byId('exag').addEventListener('input', function (e) {
@@ -232,15 +347,13 @@
       map.setTerrain({ source: 'terrain', exaggeration: state.exag });
       map.easeTo({ pitch: 62, duration: 700 });
     } else {
-      // exaggeration 0, not 1: nodata/land cells in the terrain tile decode via their
-      // ALPHA channel (see pipeline/06_make_tiles.py's build_terrarium), not a value
-      // sentinel, so a fully-transparent pixel's RGB still decodes to a real (very
-      // negative) elevation. With any nonzero exaggeration that displaces the terrain
-      // mesh even at pitch 0, producing wild spiked/shattered geometry at nodata edges.
-      // Zero exaggeration flattens the mesh completely for the 2D view; it does not
-      // affect queryTerrainElevation() readings since every call here passes
-      // {exaggerated:false} (raw decoded value, independent of this setting).
-      map.setTerrain({ source: 'terrain', exaggeration: 0 });
+      // 2D view: a TINY exaggeration, not 0 and not 1. Not 1: the mesh would tilt at steep edges.
+      // Not 0: MapLibre's queryTerrainElevation() scales by the exaggeration, so at 0 it returns 0
+      // everywhere even with {exaggerated:false} - the depth readout and route profiles showed
+      // "-0.0 m" for every visitor in 2D (found 2026-11-29). The terrain tiles no longer contain
+      // extreme nodata values (pipeline/06 fills nodata from the nearest real depth), so 0.001x
+      // moves the mesh by at most ~0.3 m: invisible, while depth queries stay correct.
+      map.setTerrain({ source: 'terrain', exaggeration: FLAT_EXAG });
       map.easeTo({ pitch: 0, bearing: 0, duration: 700 });
     }
   }
@@ -248,7 +361,7 @@
   // ---- Visitor layer gating: a layer's toggle row is hidden from non-admins when
   // layer_config.json marks it false. Admin always sees every toggle. ----
   function renderVisitorGating() {
-    var KEYMAP = { relief: 't-relief', contours: 't-contours', sites: 't-sites', 'user-sites': 't-user-sites',
+    var KEYMAP = { relief: 't-relief', contours: 't-contours', sites: 't-sites', drops: 't-drops', 'user-sites': 't-user-sites',
       entries: 't-entries', prospects: 't-prospects', lidar: 't-lidar', geology: 't-geology', '3d': 't-3d' };
     Object.keys(KEYMAP).forEach(function (key) {
       var input = byId(KEYMAP[key]);
@@ -256,18 +369,68 @@
       var row = input.closest('.row');
       var visitorHidden = !isEffectiveAdmin() && state.layerConfig[key] === false;
       if (row) row.hidden = visitorHidden;
+      // the sediment toggle is part of the CGS geology layer for gating purposes
+      if (key === 'geology') { var sr = byId('t-sediment').closest('.row'); if (sr) sr.hidden = visitorHidden; }
     });
+    byId('btn-admin').hidden = !state.adminMode;
   }
+
+  // Per-cell 1-sigma grid (site/data/sigma_grid.png, ~30 m, 8-bit: sigma = value * quantum, 255 = no
+  // data). The terrain tiles cannot say "no data" (their gaps are filled so the 3D mesh has no cliffs),
+  // so the readout checks this grid first: no fabricated depth over land, lakes or unmapped water.
+  var SIGMA = null;
+  (function loadSigmaGrid() {
+    fetch('data/sigma_grid.json?v=' + DATA_VERSION).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (meta) {
+        if (!meta) return;
+        var img = new Image();
+        img.onload = function () {
+          var cv = document.createElement('canvas'); cv.width = meta.width; cv.height = meta.height;
+          var cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0);
+          SIGMA = { meta: meta, px: cx.getImageData(0, 0, meta.width, meta.height).data };
+        };
+        img.src = 'data/sigma_grid.png?v=' + DATA_VERSION;
+      }).catch(function () {});
+  })();
+  // undefined = grid not loaded yet, null = no data here, number = 1-sigma in metres
+  function sigmaAt(lngLat) {
+    if (!SIGMA) return undefined;
+    var m = SIGMA.meta;
+    var c = Math.floor((lngLat.lng - m.west) / m.cell_deg), r = Math.floor((m.north - lngLat.lat) / m.cell_deg);
+    if (c < 0 || r < 0 || c >= m.width || r >= m.height) return null;
+    var v = SIGMA.px[(r * m.width + c) * 4];
+    return v === m.nodata ? null : v * m.quantum_m;
+  }
+  window.__sigmaAt = sigmaAt;
+
+  // True depth (m, negative) from the terrain source, or null. MapLibre's queryTerrainElevation()
+  // returns elevation MULTIPLIED by the current terrain exaggeration and has no {exaggerated:false}
+  // option (that is Mapbox GL's API) - so divide it out here, once, for every caller. Before
+  // 2026-11-29 the readout showed 0 in 2D (exaggeration 0) and 1.5x too deep in 3D.
+  function terrainDepthAt(lngLat) {
+    var t = map.getTerrain();
+    if (!t || !t.exaggeration) return null;
+    var q;
+    try { q = map.queryTerrainElevation(lngLat); } catch (e) { return null; }
+    if (q === null || q === undefined || !isFinite(q)) return null;
+    return q / t.exaggeration;
+  }
+  window.__terrainDepthAt = terrainDepthAt;
 
   function wireDepthReadout() {
     var elDepth = byId('ro-depth'), elLL = byId('ro-ll'), pending = null;
     function update(lngLat) {
-      var el = null;
-      try { el = map.queryTerrainElevation(lngLat, { exaggerated: false }); } catch (err) { el = null; }
-      if (el !== null && el !== undefined && isFinite(el) && el < 5 && el > -2500) {
+      var sig = sigmaAt(lngLat), el = terrainDepthAt(lngLat);
+      var ok = el !== null && el !== undefined && isFinite(el) && el < 0 && el > -2500;
+      byId('readout').classList.remove('idle');
+      elDepth.classList.remove('low-conf');
+      if (sig === null || !ok) {
+        elDepth.textContent = 'Depth: no data';
+      } else if (sig === undefined) {
         elDepth.textContent = 'Depth: ' + depthLabel(el);
       } else {
-        elDepth.textContent = 'Depth: ' + MINUS;
+        elDepth.textContent = 'Depth: ' + depthLabel(el) + ' ±' + sig.toFixed(1);
+        if (sig > SIGMA.meta.reduced_confidence_m) elDepth.classList.add('low-conf');
       }
       elLL.textContent = fmtLL(lngLat.lng, lngLat.lat);
     }
@@ -300,27 +463,235 @@
     return html;
   }
 
-  function wireDiveSitePopups() {
-    map.on('click', 'dive-circle', function (e) {
-      var f = e.features[0]; if (!f) return;
-      new maplibregl.Popup({ closeButton: true, offset: 12, maxWidth: '260px' })
-        .setLngLat(f.geometry.coordinates.slice()).setHTML(sitePopupHtml(f.properties)).addTo(map);
+  /* ---------- official drop sites, site information panel, editable site names ----------
+     Drop sites: data/drop_sites_4326.geojson (pipeline/12 from the official GPX). Reef-guide text:
+     data/reef_guide.json (transcribed Coral Divers slates + the name aliases used to match them).
+     Renamed sites are saved in this browser (localStorage); "Download renamed sites" writes the
+     GeoJSON to drop into site/data/ so the new names ship to every visitor. */
+  var NAME_EDITS_KEY = 'sodwana-site-names-v1';
+  var dropFC = null, reefGuide = null, siteIndex = {}, selectedKey = null, editingName = false;
+  var nameEdits = (function () { try { return JSON.parse(localStorage.getItem(NAME_EDITS_KEY)) || {}; } catch (e) { return {}; } })();
+  function saveNameEdits() { try { localStorage.setItem(NAME_EDITS_KEY, JSON.stringify(nameEdits)); } catch (e) {} }
+  function siteKey(kind, p, c) {
+    if (kind === 'drop') return 'drop:' + p.id;
+    return 'site:' + String(p.name || '') + '@' + Number(c[0]).toFixed(5) + ',' + Number(c[1]).toFixed(5);
+  }
+  function origName(rec) { return String(rec.f.properties.orig_name || rec.f.properties.name || ''); }
+  function displayName(key) {
+    var rec = siteIndex[key]; if (!rec) return '';
+    return nameEdits[key] != null ? nameEdits[key] : origName(rec);
+  }
+  // display copy of a feature: edited name applied, raw feature kept in siteIndex for the info panel
+  function withDisplayName(kind, f) {
+    var key = siteKey(kind, f.properties, f.geometry.coordinates);
+    siteIndex[key] = { kind: kind, f: f };
+    var p = Object.assign({}, f.properties, { site_key: key, name: displayName(key) });
+    delete p.guide;
+    return { type: 'Feature', geometry: f.geometry, properties: p };
+  }
+  function dropsForDisplay() {
+    return fc((dropFC && dropFC.features || []).map(function (f) { return withDisplayName('drop', f); }));
+  }
+  function applyDropSites() {
+    var src = map.getSource('drop_sites');
+    if (src) src.setData(dropsForDisplay());
+    rebuildSiteMarkers();
+  }
+  function loadDropSites() {
+    function get(u) { return fetch(u + '?v=' + DATA_VERSION).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+    Promise.all([get('data/drop_sites_4326.geojson'), get('data/reef_guide.json')]).then(function (res) {
+      dropFC = res[0] || fc([]);
+      reefGuide = res[1];
+      applyDropSites();
+      if (selectedKey) renderSiteInfo();
     });
-    map.on('mouseenter', 'dive-circle', function () { map.getCanvas().style.cursor = 'pointer'; });
-    map.on('mouseleave', 'dive-circle', function () { map.getCanvas().style.cursor = ''; });
+  }
+
+  function normName(s) {
+    return String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function matchGuide(name) {
+    if (!reefGuide || !reefGuide.aliases) return [];
+    var n = normName(name);
+    for (var i = 0; i < reefGuide.aliases.length; i++) {
+      try { if (new RegExp(reefGuide.aliases[i][0]).test(n)) return reefGuide.aliases[i][1]; } catch (e) {}
+    }
+    return [];
+  }
+  // which reef-guide slates describe this site: the pipeline's match for an un-renamed drop site,
+  // otherwise match the (possibly edited) name; a drop keeps its pipeline match as the fallback
+  function guideFor(key) {
+    var rec = siteIndex[key], p = rec.f.properties, pre = Array.isArray(p.guide) ? p.guide : [];
+    if (rec.kind === 'drop' && nameEdits[key] == null) return { ids: pre, how: p.guide_match || 'name' };
+    var ids = matchGuide(displayName(key));
+    if (ids.length) return { ids: ids, how: 'name' };
+    return { ids: pre, how: pre.length ? (p.guide_match || 'name') : 'none' };
+  }
+
+  function dmm(v, pos, neg, w) {
+    var a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60;
+    return (v < 0 ? neg : pos) + String(d).padStart(w, '0') + '°' + m.toFixed(3).padStart(6, '0') + "'";
+  }
+  function depthRange(p) {
+    var a = parseFloat(p.depth_min_m), b = parseFloat(p.depth_max_m);
+    if (isFinite(a) && isFinite(b)) return a === b ? depthLabel(b) : depthLabel(Math.max(a, b)) + ' to ' + depthLabel(Math.min(a, b));
+    if (isFinite(b)) return depthLabel(b);
+    if (isFinite(a)) return depthLabel(a);
+    return null;
+  }
+  function slateHtml(id) {
+    var s = reefGuide && reefGuide.slates && reefGuide.slates[id];
+    if (!s) return '';
+    var h = '<div class="si-slate"><div class="si-slate-head"><b>' + esc(s.name) + '</b>' +
+      (s.level ? '<span class="si-level">' + esc(s.level) + '</span>' : '') + '</div>';
+    var facts = [['Depth (ave &amp; max)', s.depth], ['Dive time', s.dive_time], ['Type', s.type]].filter(function (r) { return r[1]; });
+    if (facts.length) h += '<dl class="si-facts">' + facts.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
+    if (s.information) h += '<p>' + esc(s.information) + '</p>';
+    function list(title, arr) {
+      return arr && arr.length ? '<h5>' + title + '</h5><ul>' + arr.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '';
+    }
+    h += list('Marine life', s.marine_life) + list('Navigation &amp; tips', s.tips);
+    return h + '</div>';
+  }
+
+  function renderSiteInfo() {
+    var rec = siteIndex[selectedKey];
+    if (!rec) return;
+    var key = selectedKey, p = rec.f.properties, c = rec.f.geometry.coordinates, isDrop = rec.kind === 'drop';
+    var name = displayName(key), renamed = nameEdits[key] != null && nameEdits[key] !== origName(rec);
+    byId('si-kind').textContent = isDrop ? 'Official drop site' : 'Dive site';
+    var h = '';
+    if (editingName) {
+      h += '<form class="si-name-form" id="si-name-form"><input id="si-name-input" type="text" maxlength="80" aria-label="Site name" value="' + esc(name) + '" />' +
+        '<button class="btn small accent" type="submit">Save name</button><button class="btn ghost small" id="si-name-cancel" type="button">Cancel</button></form>';
+    } else {
+      h += '<div class="si-name-row"><h3 class="si-name">' + esc(name || 'Unnamed') + '</h3>' +
+        '<button class="btn ghost small" id="si-name-edit" type="button">Edit name</button></div>';
+    }
+    var sub = isDrop ? (p.zone ? 'Zone: ' + esc(p.zone) : 'Drop site') : (p.verified === false ? 'Unverified position' : 'Verified position');
+    h += '<p class="si-sub"><span class="si-dot' + (isDrop ? ' drop' : '') + '"></span>' + sub + '</p>';
+    if (renamed) h += '<p class="si-renamed">Renamed from &ldquo;' + esc(origName(rec)) + '&rdquo; (saved in this browser) &middot; <button class="linkbtn" id="si-name-reset" type="button">restore</button></p>';
+
+    var facts = [];
+    var dr = depthRange(p);
+    if (dr) facts.push(['Depth', dr + (isDrop ? ' <small>(drop list)</small>' : '')]);
+    var md = terrainDepthAt({ lng: c[0], lat: c[1] }), sig = sigmaAt({ lng: c[0], lat: c[1] });
+    if (sig !== null && md !== null && isFinite(md) && md < 0) {
+      facts.push(['Map depth', depthLabel(md) + (sig !== undefined ? ' &plusmn;' + sig.toFixed(1) : '') + ' <small>(model at this point)</small>']);
+    }
+    facts.push(['Position', dmm(c[1], 'N', 'S', 2) + ' ' + dmm(c[0], 'E', 'E', 3) + '<br><small>' + c[1].toFixed(5) + ', ' + c[0].toFixed(5) + '</small>']);
+    if (p.notes) facts.push(['Notes', esc(p.notes)]);
+    if (!isDrop && p.n_dives) facts.push(['Logged dives', esc(p.n_dives)]);
+    if (!isDrop && p.alt_names) facts.push(['Also called', esc(p.alt_names)]);
+    if (!isDrop && p.description) facts.push(['About', esc(p.description)]);
+    if (isDrop && p.in_aoi === false) facts.push(['Note', 'Outside the mapped area']);
+    h += '<dl class="si-facts">' + facts.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>';
+
+    h += '<h4 class="si-h">Reef guide</h4>';
+    var g = guideFor(key);
+    if (!reefGuide) {
+      h += '<p class="si-none">Reef guide is loading&hellip;</p>';
+    } else if (!g.ids.length) {
+      h += '<p class="si-none">No additional information yet</p>';
+    } else {
+      if (g.how === 'zone') h += '<p class="si-note">No slate for this drop on its own; this slate covers the whole ' + esc(p.zone) + ' reef.</p>';
+      else if (g.ids.length > 1) h += '<p class="si-note">The guide splits this reef across ' + g.ids.length + ' slates.</p>';
+      h += g.ids.map(slateHtml).join('');
+      h += '<p class="si-src">From the Coral Divers Sodwana Bay reef briefing slates.</p>';
+    }
+    if (Object.keys(nameEdits).length) {
+      h += '<div class="si-actions"><button class="btn ghost small" id="si-export" type="button">Download renamed sites</button></div>';
+    }
+    byId('si-body').innerHTML = h;
+    if (editingName) { var inp = byId('si-name-input'); inp.focus(); inp.select(); }
+  }
+
+  function setSiteName(key, name) {
+    var rec = siteIndex[key]; if (!rec) return;
+    name = String(name || '').replace(/\s+/g, ' ').trim();
+    if (!name || name === origName(rec)) delete nameEdits[key]; else nameEdits[key] = name;
+    saveNameEdits();
+    var src = map.getSource('dive_sites');
+    if (src && officialFC) src.setData(officialForDisplay());
+    applyDropSites();   // also rebuilds every label
+  }
+  // GeoJSON with the browser's edited names applied (original kept as orig_name), ready for site/data/
+  function exportRenamedSites() {
+    function apply(kind, coll) {
+      var n = 0;
+      var feats = (coll && coll.features || []).map(function (f) {
+        var key = siteKey(kind, f.properties, f.geometry.coordinates), p = Object.assign({}, f.properties);
+        if (nameEdits[key] != null) { if (!p.orig_name) p.orig_name = p.name; p.name = nameEdits[key]; n++; }
+        return { type: 'Feature', geometry: f.geometry, properties: p };
+      });
+      return { n: n, text: JSON.stringify(fc(feats), null, 1) };
+    }
+    var d = apply('drop', dropFC), s = apply('site', officialFC);
+    if (d.n) downloadBlob('drop_sites_4326.geojson', 'application/geo+json', d.text);
+    if (s.n) setTimeout(function () { downloadBlob('dive_sites.geojson', 'application/geo+json', s.text); }, 400);
+  }
+
+  function openSiteInfo(key) {
+    if (!siteIndex[key]) return;
+    selectedKey = key; editingName = false;
+    var src = map.getSource('selected_site');
+    if (src) src.setData(fc([{ type: 'Feature', geometry: siteIndex[key].f.geometry, properties: {} }]));
+    renderSiteInfo();
+    closeAllSheets(panels.siteinfo);
+    openPanel(panels.siteinfo, false);
+  }
+  function clearSelectedSite() {
+    selectedKey = null; editingName = false;
+    var src = map.getSource('selected_site');
+    if (src) src.setData(fc([]));
+  }
+  function wireSiteInfo() {
+    var layers = ['drop-circle', 'dive-circle'];
+    map.on('click', function (e) {
+      if (window.__measuring || window.__routing) return;
+      var hits = map.queryRenderedFeatures(e.point, { layers: layers.filter(function (l) { return map.getLayer(l); }) });
+      if (hits.length && hits[0].properties.site_key) openSiteInfo(hits[0].properties.site_key);
+    });
+    layers.forEach(function (l) {
+      map.on('mouseenter', l, function () { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', l, function () { map.getCanvas().style.cursor = ''; });
+    });
+    byId('siteinfo-close').addEventListener('click', function () { closePanel(panels.siteinfo); });
+    var body = byId('si-body');
+    body.addEventListener('click', function (e) {
+      var id = e.target && e.target.id;
+      if (id === 'si-name-edit') { editingName = true; renderSiteInfo(); }
+      else if (id === 'si-name-cancel') { editingName = false; renderSiteInfo(); }
+      else if (id === 'si-name-reset') { setSiteName(selectedKey, ''); renderSiteInfo(); }
+      else if (id === 'si-export') { exportRenamedSites(); }
+    });
+    body.addEventListener('submit', function (e) {
+      if (e.target.id !== 'si-name-form') return;
+      e.preventDefault();
+      setSiteName(selectedKey, byId('si-name-input').value);
+      editingName = false;
+      renderSiteInfo();
+    });
+    body.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && editingName) { e.stopPropagation(); editingName = false; renderSiteInfo(); }
+    });
   }
 
   function wireGeologyPopups() {
-    map.on('click', 'geology-fill', function (e) {
-      var f = e.features[0]; if (!f) return;
-      var name = f.properties.geology || 'Unclassified';
-      var html = '<div class="site-pop"><h3>CGS substrate</h3>' +
-        '<div class="desc">' + esc(name) + '</div></div>';
-      new maplibregl.Popup({ closeButton: true, offset: 8, maxWidth: '220px' })
-        .setLngLat(e.lngLat).setHTML(html).addTo(map);
+    ['geology-fill', 'sediment-fill'].forEach(function (layer) {
+      map.on('click', layer, function (e) {
+        // a dive-site dot on top of a reef polygon wins the click
+        if (map.queryRenderedFeatures(e.point, { layers: ['dive-circle', 'drop-circle', 'user-circle', 'prospects-circle'] }).length) return;
+        var f = e.features[0]; if (!f) return;
+        var name = f.properties.geology || 'Unclassified';
+        var html = '<div class="site-pop"><h3>' + esc(name) + '</h3>' +
+          '<div class="meta">Seabed substrate &middot; CGS 2005 survey</div></div>';
+        new maplibregl.Popup({ closeButton: true, offset: 8, maxWidth: '220px' })
+          .setLngLat(e.lngLat).setHTML(html).addTo(map);
+      });
+      map.on('mouseenter', layer, function () { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', layer, function () { map.getCanvas().style.cursor = ''; });
     });
-    map.on('mouseenter', 'geology-fill', function () { map.getCanvas().style.cursor = 'pointer'; });
-    map.on('mouseleave', 'geology-fill', function () { map.getCanvas().style.cursor = ''; });
   }
 
   function wireUserSitePopups() {
@@ -354,7 +725,7 @@
   function officialForDisplay() {
     var feats = (officialFC && officialFC.features || []).filter(function (f) {
       return isEffectiveAdmin() || f.properties.hidden !== true;
-    });
+    }).map(function (f) { return withDisplayName('site', f); });   // applies names edited in the info panel
     return fc(feats);
   }
   function applyOfficialSites() {
@@ -369,25 +740,68 @@
     siteMarkers.forEach(function (m) { m.remove(); });
     siteMarkers = [];
     (officialForDisplay().features || []).forEach(function (f) {
+      var name = String(f.properties.name || '').trim();
+      // "UNNAMED" is a placeholder, not a name: keep the dot, drop the label
+      if (!name || /^unnamed$/i.test(name)) return;
       var el = document.createElement('div');
       el.className = 'dlbl site';
-      el.textContent = f.properties.name;
+      el.textContent = name;
       var m = new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, 7] })
         .setLngLat(f.geometry.coordinates).addTo(map);
+      // label priority for decluttering: verified first, then most-dived
+      m._prio = (f.properties.verified === false ? 0 : 1000) + (Number(f.properties.n_dives) || 0);
+      m._kind = 'site';
       siteMarkers.push(m);
     });
+    // official drop sites: lime labels, ranked between verified and unverified dive sites
+    (dropFC ? dropsForDisplay().features : []).forEach(function (f) {
+      var name = String(f.properties.name || '').trim();
+      if (!name) return;
+      var el = document.createElement('div');
+      el.className = 'dlbl drop';
+      el.textContent = name;
+      var m = new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, 7] })
+        .setLngLat(f.geometry.coordinates).addTo(map);
+      m._prio = 500;
+      m._kind = 'drop';
+      siteMarkers.push(m);
+    });
+    siteMarkers.sort(function (a, b) { return b._prio - a._prio; });
     refreshSiteLabels();
   }
   function buildDiveLabels() {
-    fetch('data/dive_sites.geojson').then(function (r) { return r.json(); }).then(function (loaded) {
+    fetch('data/dive_sites.geojson?v=' + DATA_VERSION).then(function (r) { return r.json(); }).then(function (loaded) {
       officialFC = loaded;
-      wireDiveSitePopups();
       applyOfficialSites();
     }).catch(function () {});
   }
   function refreshSiteLabels() {
-    var show = state.sites && map.getZoom() >= 11;
-    siteMarkers.forEach(function (m) { m.getElement().style.display = show ? '' : 'none'; });
+    var zoomOk = map.getZoom() >= 11;
+    // DOM-marker labels have no collision handling of their own, so declutter greedily in screen
+    // space: higher-priority labels claim their box first; any label that would overlap a placed
+    // one (or repeat the same name nearby) is hidden until you zoom in far enough to separate them.
+    var placed = [], pad = 3, named = {};
+    window.__siteLabelBoxes = placed;   // contour labels avoid these
+    siteMarkers.forEach(function (m) {
+      var el = m.getElement();
+      var show = zoomOk && (m._kind === 'drop' ? state.drops : state.sites);
+      if (!show) { el.style.display = 'none'; return; }
+      el.style.display = '';
+      var pt = map.project(m.getLngLat());
+      // several logged sites share a name ("Mellow Yellow" x3): label the name once per ~220 px
+      var nm = el.textContent.toLowerCase();
+      if ((named[nm] || []).some(function (q) { return Math.abs(q.x - pt.x) < 220 && Math.abs(q.y - pt.y) < 220; })) {
+        el.style.display = 'none'; return;
+      }
+      var w = el.offsetWidth || 60, h = el.offsetHeight || 14;
+      var box = { x0: pt.x - w / 2 - pad, x1: pt.x + w / 2 + pad, y0: pt.y + 7 - pad, y1: pt.y + 7 + h + pad };
+      var clash = placed.some(function (b) {
+        return box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0;
+      });
+      if (clash) { el.style.display = 'none'; return; }
+      placed.push(box);
+      (named[nm] = named[nm] || []).push(pt);
+    });
   }
 
   var contourMarkers = [];
@@ -398,7 +812,7 @@
     var feats;
     try { feats = map.queryRenderedFeatures({ layers: ['contour-emphasis', 'contour-waiver'] }); }
     catch (e) { return; }
-    var seen = {}, count = 0;
+    var seen = {}, count = 0, placedC = [], sameDepth = {};
     for (var i = 0; i < feats.length && count < 60; i++) {
       var f = feats[i], p = f.properties;
       if (p.emphasis != 1) continue;
@@ -408,6 +822,15 @@
       var c = line[Math.floor(line.length / 2)];
       var key = Math.round(p.depth) + '@' + c[0].toFixed(3) + ',' + c[1].toFixed(3);
       if (seen[key]) continue; seen[key] = 1;
+      // declutter: skip a label that would overlap another depth label or a site name, or that
+      // repeats the same depth within ~260 px (a canyon wall otherwise reads "-100 m" ten times)
+      var sp = map.project({ lng: c[0], lat: c[1] });
+      var bx = { x0: sp.x - 26, x1: sp.x + 26, y0: sp.y - 9, y1: sp.y + 9 };
+      var hit = function (b) { return bx.x0 < b.x1 && bx.x1 > b.x0 && bx.y0 < b.y1 && bx.y1 > b.y0; };
+      if (placedC.some(hit) || (window.__siteLabelBoxes || []).some(hit)) continue;
+      var dk = Math.round(p.depth);
+      if ((sameDepth[dk] || []).some(function (q) { return Math.hypot(q.x - sp.x, q.y - sp.y) < 260; })) continue;
+      placedC.push(bx); (sameDepth[dk] = sameDepth[dk] || []).push(sp);
       var el = document.createElement('div');
       el.className = 'dlbl depth' + (p.confident == 0 ? ' dim' : '');
       el.textContent = MINUS + Math.round(Math.abs(p.depth)) + ' m';
@@ -417,7 +840,7 @@
   }
 
   /* ---------- panel / sheet plumbing ---------- */
-  var panels = { layers: byId('layers'), mysites: byId('mysites'), admin: byId('admin') };
+  var panels = { layers: byId('layers'), mysites: byId('mysites'), admin: byId('admin'), siteinfo: byId('siteinfo') };
   var aboutPanel = byId('about'), scrim = byId('scrim');
   var sheetButtons = { layers: byId('btn-layers'), mysites: byId('btn-mysites'), admin: byId('btn-admin') };
   function panelKeyFor(panel) {
@@ -428,12 +851,13 @@
     panel.hidden = false;
     if (useScrim) scrim.hidden = false;
     var key = panelKeyFor(panel);
-    if (key) { sheetButtons[key].setAttribute('aria-expanded', 'true'); sheetButtons[key].classList.add('active'); }
+    if (key && sheetButtons[key]) { sheetButtons[key].setAttribute('aria-expanded', 'true'); sheetButtons[key].classList.add('active'); }
   }
   function closePanel(panel) {
     panel.hidden = true;
     var key = panelKeyFor(panel);
-    if (key) { sheetButtons[key].setAttribute('aria-expanded', 'false'); sheetButtons[key].classList.remove('active'); }
+    if (key && sheetButtons[key]) { sheetButtons[key].setAttribute('aria-expanded', 'false'); sheetButtons[key].classList.remove('active'); }
+    if (panel === panels.siteinfo) clearSelectedSite();
     if (aboutPanel.hidden) scrim.hidden = true;
   }
   function closeAllSheets(except) {
@@ -451,6 +875,10 @@
   byId('admin-close').addEventListener('click', function () { closePanel(panels.admin); });
   byId('btn-about').addEventListener('click', function () { openPanel(aboutPanel, true); });
   byId('about-close').addEventListener('click', function () { closePanel(aboutPanel); });
+  // owner tools live behind a quiet link in About: visitors never see a padlock in the toolbar
+  byId('about-owner').addEventListener('click', function () {
+    closePanel(aboutPanel); closeAllSheets(panels.admin); openPanel(panels.admin, false);
+  });
   scrim.addEventListener('click', function () { closePanel(aboutPanel); });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
@@ -1330,9 +1758,25 @@
   }
 
   var THEME_KEY = 'sodwana-theme';
+  // map colours that are not raster tiles follow the theme too
+  var MAP_THEME = {
+    dark:  { bg: '#070d15', land: '#1d1f1e', lake: '#0d1a26', coast: '#6f8290' },
+    light: { bg: '#c9d8e2', land: '#ece7dc', lake: '#a9c3d3', coast: '#8a969e' }
+  };
+  function applyMapTheme(t) {
+    var c = MAP_THEME[t] || MAP_THEME.dark;
+    if (!map.getLayer('bg')) return;
+    map.setPaintProperty('bg', 'background-color', c.bg);
+    map.setPaintProperty('land-fill', 'fill-color', c.land);
+    map.setPaintProperty('lake-fill', 'fill-color', c.lake);
+    map.setPaintProperty('coastline', 'line-color', c.coast);
+  }
   function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
     try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    // style layers exist from the first 'styledata' on; isStyleLoaded() stays false while GeoJSON is
+    // still parsing, and 'load' may already have fired - so test for the layer, not the load state
+    if (map.getLayer && map.getLayer('bg')) applyMapTheme(t); else map.once('styledata', function () { applyMapTheme(t); });
   }
   (function initTheme() {
     var saved = null;

@@ -1,0 +1,384 @@
+---
+title: "Garmin Echosounder Bathymetry"
+subtitle: "Raw Quickdraw soundings → gridded surface → contour map (Sodwana Bay AOI)"
+format:
+  html:
+    toc: true
+    code-fold: show
+    embed-resources: true
+    fig-width: 8
+    fig-height: 8
+execute:
+  warning: false
+---
+
+## What this notebook does
+
+This is a **standalone, simplified** walkthrough of turning your raw Garmin
+echosounder points into a bathymetric contour map, in seven short steps:
+
+1. load the raw soundings,
+2. look at them before touching anything,
+3. grid them onto a regular surface (block-median binning),
+4. despike obviously bad points against their local neighbourhood,
+5. fill small gaps with interpolation,
+6. draw a contour map, and
+7. zoom in on the shallow (<50 m) reef structure specifically.
+
+It deliberately does **not** do everything `pipeline/11_build_fusion1.py`
+does in the main project (no ATL24/CGS/SDB fusion, no datum correction, and
+only a basic despike rather than the CGS-isobath-envelope filter) — the goal
+here is to see, start to finish, what your Garmin data alone looks like once
+it's cleaned, gridded, and contoured. See
+[Caveats](#caveats-where-this-fits-in) at the end for how this relates to the
+full pipeline.
+
+**Where the data comes from:** your Garmin unit stores sonar soundings as
+proprietary Quickdraw Contour tiles (`.qdc` files). The `possible_contours/`
+folder is a copy of that raw tile store (867 tiles). Those tiles were already
+decoded once into a plain `lon, lat, elev` point table using the
+[`qdc-converter`](https://pypi.org/project/qdc-converter) Python tool — see
+the [Appendix](#appendix-regenerating-the-csv-from-the-raw-qdc-tiles) if you
+want to regenerate that CSV yourself or from a fresh Garmin export. This
+notebook picks up from that CSV, so "raw" here means *raw soundings*, i.e.
+individual depth pings, not yet gridded, smoothed, or fused with anything
+else.
+
+**Elevation convention:** matching the rest of the project, `elev` is in
+metres, seafloor **negative** (e.g. -20 = 20 m deep). A positive value would
+mean land / an error.
+
+## 0. Setup
+
+```{r}
+#| label: setup
+#| message: false
+# install.packages(c("readr", "dplyr", "interp", "FNN", "fields", "terra"))
+library(readr)
+library(dplyr)
+library(interp)  # Delaunay-triangulation gridding, the modern successor to `akima`
+library(FNN)     # fast nearest-neighbour queries, used for despiking
+library(fields)  # image.plot(): a colour-mapped image with a legend, in one call
+
+# ---- parameters you'll want to tweak ----
+RAW_CSV <- "../data/raw/qdc_aoi_points_4326.csv"  # lon, lat, elev
+GRID_RES_M <- 20            # target grid cell size in metres (20 m is fast; try 10 for more detail)
+CONTOUR_LINE_STEP_M <- 50   # spacing of labelled contour lines
+DESPIKE_NEIGHBORS <- 12     # how many nearby grid cells to compare each cell against
+DESPIKE_THRESHOLD_M <- 12   # flag a cell as a spike if it differs from its local neighbourhood by more than this
+INTERP_MAX_POINTS <- 35000  # see the note in step 5 — interp::interp()'s triangulation has a practical ceiling
+OUT_DIR <- "output"
+dir.create(OUT_DIR, showWarnings = FALSE)
+
+if (!file.exists(RAW_CSV)) {
+  stop(sprintf(
+    "Can't find %s. Place this notebook in a `notebooks/` folder next to ",
+    "`data/`, or edit RAW_CSV above to point at your qdc_aoi_points_4326.csv ",
+    "(lon, lat, elev columns)."
+  ))
+}
+```
+
+## 1. Load the raw soundings
+
+```{r}
+#| label: load
+df <- read_csv(RAW_CSV, col_types = cols(lon = col_double(), lat = col_double(), elev = col_double()))
+cat(sprintf("%s soundings\n", format(nrow(df), big.mark = ",")))
+summary(df)
+```
+
+```{r}
+#| label: sanity-checks
+lon_min <- min(df$lon); lon_max <- max(df$lon)
+lat_min <- min(df$lat); lat_max <- max(df$lat)
+cat(sprintf("bbox: lon [%.4f, %.4f]  lat [%.4f, %.4f]\n", lon_min, lon_max, lat_min, lat_max))
+cat(sprintf("depth range: %.1f m to %.1f m\n", min(df$elev), max(df$elev)))
+
+bad <- sum(df$elev > 0)
+if (bad > 0) {
+  cat(sprintf("WARNING: %d points have positive elev (land/error) — check your source CSV\n", bad))
+} else {
+  cat("all soundings are negative (below datum) — looks sane\n")
+}
+```
+
+## 2. Look at the raw points before doing anything
+
+Worth doing before any processing: a quick scatter plot shows you the actual
+track coverage (Garmin only records depth *along the boat's path*, so
+coverage is a web of lines, not a filled area) and lets you spot obviously
+bad points early.
+
+```{r}
+#| label: raw-scatter
+# subsample for a fast plot if there are a lot of points — doesn't affect the data itself
+set.seed(0)
+plot_df <- if (nrow(df) > 200000) df[sample(nrow(df), 200000), ] else df
+
+cols <- hcl.colors(30, "viridis")
+zbin <- cut(plot_df$elev, breaks = 30, labels = FALSE)
+plot(plot_df$lon, plot_df$lat, col = cols[zbin], pch = 16, cex = 0.15, asp = 1,
+     xlab = "lon", ylab = "lat", main = "Raw Garmin soundings (subsampled for plotting)")
+```
+
+::: {.callout-note}
+If you see a long straight streak of shallow-looking values cutting across
+otherwise-deep water, that's very likely the boat *transiting* to/from a dive
+site rather than a real seafloor feature — a known quirk of Garmin echosounder
+logs. This simple notebook doesn't filter it out; see
+[Caveats](#caveats-where-this-fits-in).
+:::
+
+## 3. Grid the pings (block-median binning)
+
+Raw pings are dense along the boat's track and sparse across it, and the same
+patch of seafloor is often pinged many times (repeat passes, drift). Before
+interpolating we bin the points onto a regular grid and take the **median**
+depth in each cell — this both turns the point cloud into something we can
+interpolate on a grid, and knocks out one-off noisy pings (a median survives
+a few bad readings; a mean doesn't).
+
+```{r}
+#| label: grid-bin
+lat0 <- (lat_min + lat_max) / 2
+m_per_deg_lon <- 111320 * cos(lat0 * pi / 180)
+m_per_deg_lat <- 111320
+
+nx <- max(2L, as.integer((lon_max - lon_min) * m_per_deg_lon / GRID_RES_M))
+ny <- max(2L, as.integer((lat_max - lat_min) * m_per_deg_lat / GRID_RES_M))
+cat(sprintf("grid: %d x %d cells at ~%d m\n", nx, ny, GRID_RES_M))
+
+binned <- df %>%
+  mutate(
+    xi = pmin(nx - 1L, as.integer((lon - lon_min) / (lon_max - lon_min) * nx)),
+    yi = pmin(ny - 1L, as.integer((lat - lat_min) / (lat_max - lat_min) * ny))
+  ) %>%
+  group_by(xi, yi) %>%
+  summarise(lon = mean(lon), lat = mean(lat), elev = median(elev), .groups = "drop")
+
+cat(sprintf("%.1f%% of grid cells have at least one sounding\n", 100 * nrow(binned) / (nx * ny)))
+```
+
+## 4. Despike against the local neighbourhood
+
+Before filling gaps, drop grid cells whose depth is wildly different from
+their immediate neighbours — a single point pinging 80 m deep in the middle
+of a 20 m reef is very likely a bad reading (fish, thermocline, multipath),
+not real seafloor.
+
+For each filled cell this finds its `DESPIKE_NEIGHBORS` nearest neighbouring
+cells, takes their median depth, and drops the cell if it differs from that
+local median by more than `DESPIKE_THRESHOLD_M`.
+
+::: {.callout-note}
+This only catches **isolated** bad points — it will not remove a *cluster* of
+consistently-wrong readings (e.g. a whole stretch of track affected by the
+same false-bottom echo), because each bad point's nearest neighbours are
+other bad points from the same stretch, so locally they look "normal" to each
+other. Sodwana's Garmin data has exactly this kind of cluster over the dive
+reef (see [Caveats](#caveats-where-this-fits-in)) — this step will thin it a
+little but won't remove it; that needs an independent source to check
+against, which is what the production pipeline's CGS-isobath filter does.
+:::
+
+```{r}
+#| label: despike
+xy_m <- cbind(binned$lon * m_per_deg_lon, binned$lat * m_per_deg_lat)
+knn <- get.knn(xy_m, k = DESPIKE_NEIGHBORS)
+neighbor_elev <- matrix(binned$elev[knn$nn.index], nrow = nrow(binned))
+local_median <- apply(neighbor_elev, 1, median)
+is_spike <- abs(binned$elev - local_median) > DESPIKE_THRESHOLD_M
+
+cat(sprintf("flagged %d / %d cells (%.1f%%) as local spikes\n",
+            sum(is_spike), nrow(binned), 100 * mean(is_spike)))
+clean <- binned[!is_spike, ]
+```
+
+## 5. Fill small gaps with interpolation
+
+The binned, despiked grid still has holes wherever a cell had zero (or now,
+zero *trustworthy*) soundings in it. `interp::interp()` fills those in by
+linear (Delaunay-triangulation) interpolation between the nearest filled
+cells. It only fills **inside** the outer boundary (convex hull) of your
+data — cells far outside where the boat ever went stay `NA`, which is
+correct: there's no way to know the depth there from this dataset alone.
+
+::: {.callout-note}
+`interp::interp()`'s triangulation is memory-hungry: on this AOI it reliably
+handles up to ~40,000 input points but can fail with `std::bad_alloc` well
+beyond that. At the default 20 m grid resolution this dataset bins to
+~77,000 cells, over that ceiling, so if there are more than
+`INTERP_MAX_POINTS` cells left after despiking, this step randomly thins to
+that many *before* interpolating — the output grid resolution (`xo`/`yo`)
+is unaffected, only how many input points feed the triangulation. If you
+lower `GRID_RES_M` you'll hit this thinning more aggressively; if you raise
+it you may avoid it entirely.
+:::
+
+```{r}
+#| label: grid-fill
+set.seed(1)
+if (nrow(clean) > INTERP_MAX_POINTS) {
+  clean_for_interp <- clean[sample(nrow(clean), INTERP_MAX_POINTS), ]
+  cat(sprintf("thinned %d -> %d points for interpolation\n", nrow(clean), nrow(clean_for_interp)))
+} else {
+  clean_for_interp <- clean
+}
+
+xo <- seq(lon_min, lon_max, length.out = nx)
+yo <- seq(lat_min, lat_max, length.out = ny)
+ip <- interp(clean_for_interp$lon, clean_for_interp$lat, clean_for_interp$elev,
+             xo = xo, yo = yo, linear = TRUE, duplicate = "median")
+Z <- ip$z  # matrix, dim nx x ny, NA outside the convex hull
+
+cat(sprintf("after fill: %.1f%% of the grid has a depth value\n", 100 * mean(!is.na(Z))))
+```
+
+## 6. Plot the bathymetric contour map
+
+```{r}
+#| label: contour-plot
+#| fig-width: 8
+#| fig-height: 9
+levels_line <- seq(floor(min(Z, na.rm = TRUE) / CONTOUR_LINE_STEP_M) * CONTOUR_LINE_STEP_M, 0, CONTOUR_LINE_STEP_M)
+
+out_png <- file.path(OUT_DIR, "garmin_bathymetry_contours.png")
+png(out_png, width = 900, height = 1000, res = 110)
+image.plot(ip$x, ip$y, Z, col = hcl.colors(30, "viridis"), useRaster = TRUE, asp = 1,
+           xlab = "lon", ylab = "lat", main = "Garmin echosounder bathymetry - Sodwana Bay AOI",
+           legend.lab = "depth (m, chart datum)")
+contour(ip$x, ip$y, Z, add = TRUE, levels = levels_line, labcex = 0.7, col = "black", lwd = 0.5)
+invisible(dev.off())
+
+cat(sprintf("saved %s\n", out_png))
+knitr::include_graphics(out_png)
+```
+
+## 7. Shallow reef detail (<50 m)
+
+The full-depth map above spends most of its colour range on the canyon (down
+to -328 m), which leaves the shallow reef — the part most people actually
+dive — looking flat. This step flips that: everything **deeper than
+`REEF_DEPTH_M` (50 m) is flattened to solid black**, and the entire colour
+range plus a much finer contour interval is spent on the water shallower than
+that.
+
+This reuses the same `Z` grid computed in steps 3-5 — it's a different way of
+*looking* at the data you already have, not a new interpolation. The apparent
+extra detail comes from concentrating the whole colour palette and a 1 m
+contour step into a 50 m range instead of ~330 m; it is not additional
+spatial resolution. If you want genuinely finer spatial detail on the reef
+itself, lower `GRID_RES_M` in the setup cell (and note the `INTERP_MAX_POINTS`
+tradeoff mentioned in step 5) — this step will automatically pick up whatever
+grid you built.
+
+```{r}
+#| label: reef-detail
+#| fig-width: 8
+#| fig-height: 9
+REEF_DEPTH_M <- 50         # everything deeper than this is flattened to solid black
+REEF_CONTOUR_STEP_M <- 1   # filled colour-band spacing within the reef zone
+REEF_LINE_STEP_M <- 5      # labelled contour line spacing within the reef zone
+
+n_shallow_bins <- REEF_DEPTH_M / REEF_CONTOUR_STEP_M
+shallow_breaks <- seq(-REEF_DEPTH_M, 0, by = REEF_CONTOUR_STEP_M)
+breaks <- c(min(Z, na.rm = TRUE) - 1, shallow_breaks)          # one big bin for "deeper than reef", painted black
+cols <- c("black", hcl.colors(n_shallow_bins, "viridis"))
+
+out_png_reef <- file.path(OUT_DIR, "garmin_bathymetry_reef_detail.png")
+png(out_png_reef, width = 900, height = 1000, res = 110)
+image.plot(ip$x, ip$y, Z, breaks = breaks, col = cols, useRaster = TRUE, asp = 1,
+           xlab = "lon", ylab = "lat", legend.lab = "depth (m, chart datum)",
+           main = sprintf("Shallow reef detail (<%d m) - deeper water shown black", REEF_DEPTH_M))
+Z_reef <- ifelse(Z > -REEF_DEPTH_M, Z, NA)
+contour(ip$x, ip$y, Z_reef, add = TRUE, levels = seq(-REEF_DEPTH_M, 0, REEF_LINE_STEP_M),
+        labcex = 0.5, col = "white", lwd = 0.4)
+invisible(dev.off())
+
+cat(sprintf("saved %s\n", out_png_reef))
+knitr::include_graphics(out_png_reef)
+```
+
+## 8. Optional: export the grid as a GeoTIFF
+
+Handy if you want to bring this surface into QGIS, or feed it into the main
+Fable pipeline as another fusion input.
+
+```{r}
+#| label: export-geotiff
+#| eval: false
+library(terra)
+
+nodata <- -9999
+Z_out <- Z
+Z_out[is.na(Z_out)] <- nodata
+# terra wants (row, col) with row 1 = north; interp's Z is [x, y] with y ascending, so
+# transpose and flip rows to get north-up.
+r <- rast(t(Z_out[, ncol(Z_out):1]),
+          extent = ext(min(ip$x), max(ip$x), min(ip$y), max(ip$y)),
+          crs = "EPSG:4326")
+NAflag(r) <- nodata
+
+out_tif <- file.path(OUT_DIR, "garmin_bathymetry_20m.tif")
+writeRaster(r, out_tif, overwrite = TRUE)
+cat(sprintf("saved %s\n", out_tif))
+```
+
+## Caveats & where this fits in {#caveats-where-this-fits-in}
+
+A few things worth knowing before treating this map as ground truth:
+
+This notebook uses **only** the Garmin echosounder points — no ATL24
+satellite lidar, no CGS survey isobaths, no satellite-derived bathymetry, and
+none of the inverse-variance fusion the main pipeline (`pipeline/11_build_fusion1.py`)
+does to combine them. It's a single-source view of one dataset, not the
+project's best estimate of true depth.
+
+Garmin logs are known (per this project's own notes) to contain a
+spatially-coherent field of **false-bottom returns** over the dive reef —
+readings tens of metres too deep, clustered rather than randomly scattered.
+The despike step here (step 4) only removes *isolated* bad points; it can't
+reliably remove a whole clustered patch of consistently-wrong readings,
+because within the cluster every bad point's nearest neighbours are other bad
+points, so nothing there looks locally anomalous. The production pipeline
+solves this properly using an independent CGS isobath envelope (rejecting
+Garmin readings that are grossly deeper than the CGS survey says is possible)
+— this notebook doesn't have that independent check, so treat any unusually
+deep-looking patch right over the reef with suspicion.
+
+No **datum correction** is applied here. The main pipeline found roughly a
++0.84 m offset between Garmin depths and validated ATL24 depths and subtracts
+it; this walkthrough leaves the raw values as-is.
+
+Grid cells outside the convex hull of your soundings are left as `NA` (blank
+in the contour plot) — that's coverage, not a bug. Garmin only measures depth
+where the boat actually went.
+
+If you want the production-grade version of this surface — fused with other
+sources, filtered, validated against held-out lidar — see
+`pipeline/11_build_fusion1.py` and `reports/fusion1_report.md` in this repo.
+
+## Appendix: regenerating the CSV from the raw `.qdc` tiles {#appendix-regenerating-the-csv-from-the-raw-qdc-tiles}
+
+The `data/raw/qdc_aoi_points_4326.csv` this notebook reads was produced once
+from the raw Garmin tile store using
+[`qdc-converter`](https://pypi.org/project/qdc-converter) — a Python tool
+(`pip install qdc-converter`); there's no R equivalent, so this one step
+still needs Python even in this R notebook. You only need it if you want to
+regenerate the CSV — e.g. after adding new Quickdraw data.
+
+```bash
+# -i: folder containing the .qdc tiles (searches subfolders too)
+# -o: output CSV path
+# -l: data layer — 0 = raw user data, 1 = Garmin's "recommended" (light smoothing)
+qdc-converter -i "possible_contours" -o "qdc_out/qdc_all_points.csv" -l 1
+```
+
+The output columns are `X, Y, Depth(m)` (longitude, latitude, depth). Two
+things to check before treating that output as a drop-in replacement for
+`elev` used above: (1) confirm the depth sign — `qdc-converter` may emit
+positive-down depths, which need negating to match this project's
+negative-down convention, and (2) clip to your AOI (see
+`config/aoi.geojson`) if you only want the Sodwana Bay area, since a full
+device export can include tiles from anywhere you've ever recorded.

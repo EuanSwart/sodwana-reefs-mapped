@@ -9,8 +9,10 @@
     "ratio_B2_B3",
     "ratio_B2_B4"
   ],
-  "n_train": 4572,
+  "n_train_before_filter": 4572,
+  "n_train": 4208,
   "n_tracks": 51,
+  "ransac_filter_enabled": true,
   "optical_limit_m": -26.0,
-  "stumpf_coef": 29.815578886500006
+  "stumpf_coef": 29.815578886499964
 }

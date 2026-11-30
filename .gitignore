@@ -7,6 +7,9 @@ dem/*.tif
 dem/*.tif.aux.xml
 # Priority drop-ins are user data, not versioned
 data/priority/*.tif
+
+# Proprietary dive-company drop-site list (Euan's cleanup task) — not ours to commit
+site/data/dive_drop_sites_raw.json
 # Python
 .venv/
 __pycache__/
@@ -25,3 +28,11 @@ _wtest.txt
 _wtst2.txt
 _unlinktest.tmp
 _gittest/
+# 2026-07-10: pre-RANSAC-filter DEM backup (couldn't unlink on this mount either); safe to
+# delete on your machine, kept only as a local rollback reference this session.
+reports/eval_scratch/dem_backup_before_ransac/
+
+# Local-only outputs: R graphics device dump, R history, verification screenshots (16-31 MB, not versioned per CLAUDE.md)
+Rplots.pdf
+.Rhistory
+reports/screenshots/

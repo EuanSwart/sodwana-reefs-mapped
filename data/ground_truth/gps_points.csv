@@ -1,6 +1,4 @@
-name,lat,lon,depth_m,tide_note
-# Euan's ground-truth points. VALIDATION ONLY — never used to train/calibrate/tune.
-# depth_m is NEGATIVE metres (seafloor below chart datum). tide_note optional (e.g. "low +0.3m 2024-03-11 09:20").
-# Delete these example rows and paste your real ~20-30 points below.
-Example Two-Mile anchor,-27.5305,32.6905,-14.2,example - replace me
-Example Jesser Point,-27.5461,32.6820,-9.8,example - replace me
+# Euan's ground-truth points. VALIDATION ONLY - never used to train/calibrate/tune.
+# depth_m is NEGATIVE metres (seafloor). datetime_local = when the depth was read (for tide correction).
+# method: shot_line | anchor | fixed_line | computer_on_bottom | other. Edit with: python pipeline/add_ground_truth.py add
+name,lat,lon,depth_m,datetime_local,method,tide_note,notes

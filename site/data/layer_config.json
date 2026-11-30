@@ -2,6 +2,7 @@
   "relief": true,
   "contours": true,
   "sites": true,
+  "drops": true,
   "user-sites": true,
   "entries": true,
   "prospects": true,

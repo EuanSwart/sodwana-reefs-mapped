@@ -11,6 +11,9 @@ GeoPackages in `data/geology/`:
 Outputs (EPSG:4326):
   site/data/cgs_geology.geojson    substrate polygons (clipped to AOI, simplified for web)
   site/data/cgs_isobaths.geojson   depth contours (clipped, simplified, labelled)
+  site/data/cgs_extent.geojson     survey-limit outline (dissolved substrate coverage) so the map can
+                                   show where reef mapping STOPS -- "no reef drawn" outside it means
+                                   "not surveyed", not "no reef"
   data/geology/cgs_reef_mask.geojson   reef-class polygons only (for prospect corroboration)
   data/raw/cgs_isobath_points_4326.csv lon,lat,depth_m densified contour vertices (fusion input)
 
@@ -49,8 +52,36 @@ def _densify(line, step_deg: float):
             yield p.x, p.y
 
 
+def write_extent(polys, close_deg: float, simplify_deg: float, out: Path) -> int:
+    """Dissolve substrate polygons (EPSG:4326) into the survey-coverage outline; write as lines.
+
+    A small morphological close (buffer +d then -d) bridges digitising slivers between adjacent
+    polygons; it cannot extend the outline more than ~d beyond real polygons. Returns line count.
+    """
+    import json
+
+    from shapely.geometry import LineString, mapping
+    from shapely.ops import unary_union
+
+    cover = unary_union(list(polys)).buffer(close_deg).buffer(-close_deg)
+    parts = getattr(cover, "geoms", [cover])
+    feats = []
+    for poly in parts:
+        if poly.is_empty or poly.area < (close_deg * 4) ** 2:
+            continue
+        # LineString, not the exterior's LinearRing: shapely maps that to "LinearRing", which is
+        # not a GeoJSON type (MapLibre rejects the whole file)
+        ring = LineString(poly.exterior.coords).simplify(simplify_deg)
+        feats.append({"type": "Feature", "properties": {"kind": "cgs_survey_limit"},
+                      "geometry": mapping(ring)})
+    out.write_text(json.dumps({"type": "FeatureCollection", "features": feats}), encoding="utf-8")
+    return len(feats)
+
+
 def main() -> int:
     ap = base_arg_parser(__doc__)
+    ap.add_argument("--extent-only", action="store_true",
+                    help="only (re)write site/data/cgs_extent.geojson (survey-limit outline)")
     args = ap.parse_args()
     aoi = load_aoi(args.aoi)
     params = load_params(args.params)
@@ -78,6 +109,15 @@ def main() -> int:
     iso["geometry"] = iso.intersection(aoi_box)
     iso = iso[iso["contour"].notna()].copy()
 
+    cgs_p = params.get("cgs", {})
+    close_deg = float(cgs_p.get("extent_close_deg", 0.0005))
+    ext_simp = float(cgs_p.get("extent_simplify_deg", 0.0001))
+    if args.extent_only and not args.dry_run:
+        ensure_dir(SITE_DATA)
+        n_ext = write_extent(keep.geometry, close_deg, ext_simp, SITE_DATA / "cgs_extent.geojson")
+        log(f"wrote site/data/cgs_extent.geojson ({n_ext} survey-limit rings)")
+        return 0
+
     if args.dry_run:
         log(f"[dry-run] geology polys={len(keep)} isobaths={len(iso)} "
             f"reef polys={int(keep['geology'].isin(REEF_CLASSES).sum())}")
@@ -91,6 +131,9 @@ def main() -> int:
     keep_web["geometry"] = keep_web.simplify(simp, preserve_topology=True)
     keep_web.to_file(SITE_DATA / "cgs_geology.geojson", driver="GeoJSON")
     log(f"wrote site/data/cgs_geology.geojson ({len(keep_web)} substrate polygons)")
+
+    n_ext = write_extent(keep.geometry, close_deg, ext_simp, SITE_DATA / "cgs_extent.geojson")
+    log(f"wrote site/data/cgs_extent.geojson ({n_ext} survey-limit rings)")
 
     reef = keep[keep["geology"].isin(REEF_CLASSES)].copy()
     reef.to_file(GEO / "cgs_reef_mask.geojson", driver="GeoJSON")
