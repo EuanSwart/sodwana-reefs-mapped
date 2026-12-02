@@ -12,7 +12,7 @@
    },
    "properties": {
     "id": "drop-001",
-    "name": "1/4-Mile",
+    "name": "1/4 Mile",
     "orig_name": "1/4-Mile",
     "zone": "1/4 Mile",
     "depth_min_m": null,
@@ -37,7 +37,7 @@
    },
    "properties": {
     "id": "drop-002",
-    "name": "Bikini",
+    "name": "2 Mile - Bikini",
     "orig_name": "Bikini",
     "zone": "2 Bikini",
     "depth_min_m": -22.0,
@@ -62,7 +62,7 @@
    },
    "properties": {
     "id": "drop-003",
-    "name": "Bikini 2",
+    "name": "2 Mile - Bikini 2",
     "orig_name": "Bikini 2",
     "zone": "2 Bikini",
     "depth_min_m": null,
@@ -87,7 +87,7 @@
    },
    "properties": {
     "id": "drop-004",
-    "name": "Bikini 3",
+    "name": "2 Mile - Bikini 3",
     "orig_name": "Bikini 3",
     "zone": "2 Bikini",
     "depth_min_m": null,
@@ -112,7 +112,7 @@
    },
    "properties": {
     "id": "drop-005",
-    "name": "Bikini North",
+    "name": "2 Mile - Bikini",
     "orig_name": "Bikini North",
     "zone": "2 Bikini",
     "depth_min_m": null,
@@ -137,7 +137,7 @@
    },
    "properties": {
     "id": "drop-006",
-    "name": "Hopscotch north",
+    "name": "2 Mile - Hopscotch (North)",
     "orig_name": "Hopscotch north",
     "zone": "2 Bikini",
     "depth_min_m": null,
@@ -162,7 +162,7 @@
    },
    "properties": {
     "id": "drop-007",
-    "name": "Mellow Yellow south",
+    "name": "2 Mile - Mellow Yellow (South)",
     "orig_name": "Mellow Yellow south",
     "zone": "2 Bikini",
     "depth_min_m": null,
@@ -187,7 +187,7 @@
    },
    "properties": {
     "id": "drop-008",
-    "name": "2 Buoy",
+    "name": "2 Mile - 2 Buoy",
     "orig_name": "2 Buoy",
     "zone": "2 Mile",
     "depth_min_m": -14.0,
@@ -212,7 +212,7 @@
    },
    "properties": {
     "id": "drop-009",
-    "name": "2-Buoy block",
+    "name": "2 Mile - 2 Buoy (Block)",
     "orig_name": "2-Buoy block",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -237,7 +237,7 @@
    },
    "properties": {
     "id": "drop-010",
-    "name": "4 Buoy",
+    "name": "2 Mile - 4 Buoy",
     "orig_name": "4 Buoy",
     "zone": "2 Mile",
     "depth_min_m": -14.0,
@@ -262,7 +262,7 @@
    },
    "properties": {
     "id": "drop-011",
-    "name": "4-Buoy block",
+    "name": "2 Mile - 4-Buoy (Block)",
     "orig_name": "4-Buoy block",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -287,7 +287,7 @@
    },
    "properties": {
     "id": "drop-012",
-    "name": "Anton's",
+    "name": "2 Mile - Antons (Mid)",
     "orig_name": "Anton's",
     "zone": "2 Mile",
     "depth_min_m": -16.0,
@@ -337,7 +337,7 @@
    },
    "properties": {
     "id": "drop-014",
-    "name": "Antons",
+    "name": "2 Mile - Antons (North)",
     "orig_name": "Antons",
     "zone": "2 Mile",
     "depth_min_m": -16.0,
@@ -387,7 +387,7 @@
    },
    "properties": {
     "id": "drop-016",
-    "name": "Antons S tip",
+    "name": "2 Mile - Antons (South)",
     "orig_name": "Antons S tip",
     "zone": "2 Mile",
     "depth_min_m": -16.0,
@@ -437,7 +437,7 @@
    },
    "properties": {
     "id": "drop-018",
-    "name": "Arches",
+    "name": "2 Mile - Arches",
     "orig_name": "Arches",
     "zone": "2 Mile",
     "depth_min_m": -14.0,
@@ -462,7 +462,7 @@
    },
    "properties": {
     "id": "drop-019",
-    "name": "Ash 1",
+    "name": "2 Mile - Ash 1",
     "orig_name": "Ash 1",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -485,7 +485,7 @@
    },
    "properties": {
     "id": "drop-020",
-    "name": "Catt N",
+    "name": "2 Mile - Catt (North)",
     "orig_name": "Catt N",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -508,7 +508,7 @@
    },
    "properties": {
     "id": "drop-021",
-    "name": "Catt Reef",
+    "name": "2 Mile - Catt Reef",
     "orig_name": "Catt Reef",
     "zone": "2 Mile",
     "depth_min_m": -18.0,
@@ -531,7 +531,7 @@
    },
    "properties": {
     "id": "drop-022",
-    "name": "Caves",
+    "name": "2 Mile - Caves",
     "orig_name": "Caves",
     "zone": "2 Mile",
     "depth_min_m": -14.0,
@@ -556,7 +556,7 @@
    },
    "properties": {
     "id": "drop-023",
-    "name": "Caves & Overhangs",
+    "name": "2 Mile - Caves & Overhangs (North)",
     "orig_name": "Caves & Overhangs",
     "zone": "2 Mile",
     "depth_min_m": -16.0,
@@ -581,7 +581,7 @@
    },
    "properties": {
     "id": "drop-024",
-    "name": "Chain",
+    "name": "2 Mile - Northern Chain",
     "orig_name": "Chain",
     "zone": "2 Mile",
     "depth_min_m": -14.0,
@@ -606,7 +606,7 @@
    },
    "properties": {
     "id": "drop-025",
-    "name": "Chain Pieter",
+    "name": "2 Mile - Chain (Pieter)",
     "orig_name": "Chain Pieter",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -629,7 +629,7 @@
    },
    "properties": {
     "id": "drop-026",
-    "name": "Coral Gardens",
+    "name": "2 Mile - Coral Gardens",
     "orig_name": "Coral Gardens",
     "zone": "2 Mile",
     "depth_min_m": -14.0,
@@ -654,7 +654,7 @@
    },
    "properties": {
     "id": "drop-027",
-    "name": "Grand Central",
+    "name": "2 Mile - Grand Central",
     "orig_name": "Grand Central",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -677,7 +677,7 @@
    },
    "properties": {
     "id": "drop-028",
-    "name": "Grave",
+    "name": "2 Mile - Grave",
     "orig_name": "Grave",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -702,7 +702,7 @@
    },
    "properties": {
     "id": "drop-029",
-    "name": "Hot Spots south",
+    "name": "2 Mile - Hotspot 2",
     "orig_name": "Hot Spots south",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -727,7 +727,7 @@
    },
    "properties": {
     "id": "drop-030",
-    "name": "Hot spots north",
+    "name": "2 Mile - Hotspot (South)",
     "orig_name": "Hot spots north",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -752,7 +752,7 @@
    },
    "properties": {
     "id": "drop-031",
-    "name": "Hotspots",
+    "name": "2 Mile - Hotspot",
     "orig_name": "Hotspots",
     "zone": "2 Mile",
     "depth_min_m": -30.0,
@@ -827,7 +827,7 @@
    },
    "properties": {
     "id": "drop-034",
-    "name": "Pinnacles block",
+    "name": "2 Mile - Pinnacles (Block)",
     "orig_name": "Pinnacles block",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -852,7 +852,7 @@
    },
    "properties": {
     "id": "drop-035",
-    "name": "Pinnacles south",
+    "name": "2 Mile - Pinnacles (South)",
     "orig_name": "Pinnacles south",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -877,7 +877,7 @@
    },
    "properties": {
     "id": "drop-036",
-    "name": "S - Chain",
+    "name": "2 Mile - Southern Chain",
     "orig_name": "S - Chain",
     "zone": "2 Mile",
     "depth_min_m": -18.0,
@@ -902,7 +902,7 @@
    },
    "properties": {
     "id": "drop-037",
-    "name": "Simon's Cave",
+    "name": "2 Mile - Simon's Cave",
     "orig_name": "Simon's Cave",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -952,7 +952,7 @@
    },
    "properties": {
     "id": "drop-039",
-    "name": "Tiles 1",
+    "name": "2 Mile - Tiles 1",
     "orig_name": "Tiles 1",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -975,7 +975,7 @@
    },
    "properties": {
     "id": "drop-040",
-    "name": "Wayne's World",
+    "name": "2 Mile - Wayne's World",
     "orig_name": "Wayne's World",
     "zone": "2 Mile",
     "depth_min_m": -14.0,
@@ -1000,7 +1000,7 @@
    },
    "properties": {
     "id": "drop-041",
-    "name": "Waynes World",
+    "name": "2 Mile - Waynes World",
     "orig_name": "Waynes World",
     "zone": "2 Mile",
     "depth_min_m": null,
@@ -1025,7 +1025,7 @@
    },
    "properties": {
     "id": "drop-042",
-    "name": "Zambi Alley",
+    "name": "2 Mile - Zambi Alley",
     "orig_name": "Zambi Alley",
     "zone": "2 Mile",
     "depth_min_m": -16.0,
@@ -1048,7 +1048,7 @@
    },
    "properties": {
     "id": "drop-043",
-    "name": "Deep Sponge",
+    "name": "2 Mile - Deep Sponge",
     "orig_name": "Deep Sponge",
     "zone": "2 Outside",
     "depth_min_m": -35.0,
@@ -1073,7 +1073,7 @@
    },
    "properties": {
     "id": "drop-044",
-    "name": "Deep Sponge / Tombstone",
+    "name": "2 Mile - Deep Sponge (Tombstone)",
     "orig_name": "Deep Sponge / Tombstone",
     "zone": "2 Outside",
     "depth_min_m": -30.0,
@@ -1098,7 +1098,7 @@
    },
    "properties": {
     "id": "drop-045",
-    "name": "Deep Sponge 2",
+    "name": "2 Mile - Deep Sponge 2",
     "orig_name": "Deep Sponge 2",
     "zone": "2 Outside",
     "depth_min_m": -30.0,
@@ -1123,7 +1123,7 @@
    },
    "properties": {
     "id": "drop-046",
-    "name": "Sponge",
+    "name": "2 Mile - Sponge",
     "orig_name": "Sponge",
     "zone": "2 Outside",
     "depth_min_m": -35.0,
@@ -1146,7 +1146,7 @@
    },
    "properties": {
     "id": "drop-047",
-    "name": "Sponge",
+    "name": "2 Mile - Sponge 2",
     "orig_name": "Sponge",
     "zone": "2 Outside",
     "depth_min_m": -19.0,
@@ -1169,7 +1169,7 @@
    },
    "properties": {
     "id": "drop-048",
-    "name": "Roonies",
+    "name": "2 Mile - Roonies",
     "orig_name": "Roonies",
     "zone": "2 Roonies",
     "depth_min_m": -30.0,
@@ -1194,7 +1194,7 @@
    },
    "properties": {
     "id": "drop-049",
-    "name": "Roonies north",
+    "name": "2 Mile - Roonies (North)",
     "orig_name": "Roonies north",
     "zone": "2 Roonies",
     "depth_min_m": null,
@@ -1219,7 +1219,7 @@
    },
    "properties": {
     "id": "drop-050",
-    "name": "Stringer",
+    "name": "2 Mile - Stringer",
     "orig_name": "Stringer",
     "zone": "2 Stringer",
     "depth_min_m": -14.0,
@@ -1245,7 +1245,7 @@
    },
    "properties": {
     "id": "drop-051",
-    "name": "Stringer",
+    "name": "2 Mile - Stringer",
     "orig_name": "Stringer",
     "zone": "2 Stringer",
     "depth_min_m": -14.0,
@@ -1271,7 +1271,7 @@
    },
    "properties": {
     "id": "drop-052",
-    "name": "3 mile",
+    "name": "3 Mile - 3 mile",
     "orig_name": "3 mile",
     "zone": "3 Mile",
     "depth_min_m": -23.0,
@@ -1294,7 +1294,7 @@
    },
    "properties": {
     "id": "drop-053",
-    "name": "Pin",
+    "name": "3 Mile - Pin",
     "orig_name": "Pin",
     "zone": "3 Mile",
     "depth_min_m": null,
@@ -1340,7 +1340,7 @@
    },
    "properties": {
     "id": "drop-055",
-    "name": "Canyon Wall",
+    "name": "5 Mile - Canyon Wall",
     "orig_name": "Canyon Wall",
     "zone": "5 Canyon",
     "depth_min_m": -38.0,
@@ -1363,7 +1363,7 @@
    },
    "properties": {
     "id": "drop-056",
-    "name": "Fusilier",
+    "name": "5 Mile - Fusilier",
     "orig_name": "Fusilier",
     "zone": "5 Fusilier",
     "depth_min_m": -21.0,
@@ -1457,7 +1457,7 @@
    },
    "properties": {
     "id": "drop-060",
-    "name": "5 pin",
+    "name": "5 Mile - 5 Pin",
     "orig_name": "5 pin",
     "zone": "5 Mile",
     "depth_min_m": null,
@@ -1480,7 +1480,7 @@
    },
    "properties": {
     "id": "drop-061",
-    "name": "Cabbage",
+    "name": "5 Mile - Cabbage",
     "orig_name": "Cabbage",
     "zone": "5 Mile",
     "depth_min_m": null,
@@ -1503,7 +1503,7 @@
    },
    "properties": {
     "id": "drop-062",
-    "name": "Gotham",
+    "name": "5 Mile - Gotham",
     "orig_name": "Gotham",
     "zone": "5 Mile",
     "depth_min_m": null,
@@ -1528,7 +1528,7 @@
    },
    "properties": {
     "id": "drop-063",
-    "name": "Pachycerus",
+    "name": "5 Mile - Pachycerus",
     "orig_name": "Pachycerus",
     "zone": "5 Mile",
     "depth_min_m": null,
@@ -1551,7 +1551,7 @@
    },
    "properties": {
     "id": "drop-064",
-    "name": "Pothole",
+    "name": "5 Mile - Pothole",
     "orig_name": "Pothole",
     "zone": "5 Mile",
     "depth_min_m": -22.0,
@@ -1576,7 +1576,7 @@
    },
    "properties": {
     "id": "drop-065",
-    "name": "Pothole",
+    "name": "5 Mile - Pothole (North)",
     "orig_name": "Pothole",
     "zone": "5 Mile",
     "depth_min_m": null,
@@ -1601,7 +1601,7 @@
    },
    "properties": {
     "id": "drop-066",
-    "name": "Ribbon",
+    "name": "5 Mile - Ribbon",
     "orig_name": "Ribbon",
     "zone": "5 Mile",
     "depth_min_m": -19.0,
@@ -1627,7 +1627,7 @@
    },
    "properties": {
     "id": "drop-067",
-    "name": "Ribbon",
+    "name": "5 Mile - Ribbon",
     "orig_name": "Ribbon",
     "zone": "5 Mile",
     "depth_min_m": -19.0,
@@ -1653,7 +1653,7 @@
    },
    "properties": {
     "id": "drop-068",
-    "name": "Ribbon",
+    "name": "5 Mile - Ribbon",
     "orig_name": "Ribbon",
     "zone": "5 Mile",
     "depth_min_m": -19.0,
@@ -1679,7 +1679,7 @@
    },
    "properties": {
     "id": "drop-069",
-    "name": "Ribbon",
+    "name": "5 Mile - Ribbon",
     "orig_name": "Ribbon",
     "zone": "5 Mile",
     "depth_min_m": null,
@@ -1731,7 +1731,7 @@
    },
    "properties": {
     "id": "drop-071",
-    "name": "Ribbon North",
+    "name": "5 Mile - Ribbon (North)",
     "orig_name": "Ribbon North",
     "zone": "5 Mile",
     "depth_min_m": -19.0,
@@ -1757,7 +1757,7 @@
    },
    "properties": {
     "id": "drop-072",
-    "name": "Ribbon south",
+    "name": "5 Mile - Ribbon (South)",
     "orig_name": "Ribbon south",
     "zone": "5 Mile",
     "depth_min_m": null,
@@ -1783,14 +1783,16 @@
    },
    "properties": {
     "id": "drop-073",
-    "name": "Snapper",
+    "name": "6 Mile - Snappers College",
     "orig_name": "Snapper",
     "zone": "6 Mile",
     "depth_min_m": null,
     "depth_max_m": null,
     "notes": "",
-    "guide": [],
-    "guide_match": "none",
+    "guide": [
+     "snappers-college"
+    ],
+    "guide_match": "name",
     "in_aoi": true,
     "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
    }
@@ -1856,7 +1858,7 @@
    },
    "properties": {
     "id": "drop-076",
-    "name": "7 mile South",
+    "name": "7 Mile - South",
     "orig_name": "7 mile South",
     "zone": "7 Mile",
     "depth_min_m": -22.0,
@@ -1881,7 +1883,7 @@
    },
    "properties": {
     "id": "drop-077",
-    "name": "7-Mile north",
+    "name": "7 Mile - North",
     "orig_name": "7-Mile north",
     "zone": "7 Mile",
     "depth_min_m": null,
@@ -1906,7 +1908,7 @@
    },
    "properties": {
     "id": "drop-078",
-    "name": "Amphitheatre",
+    "name": "7 Mile - Amphitheatre",
     "orig_name": "Amphitheatre",
     "zone": "7 Mile",
     "depth_min_m": -20.0,
@@ -1915,7 +1917,7 @@
     "guide": [
      "seven-mile"
     ],
-    "guide_match": "zone",
+    "guide_match": "name",
     "in_aoi": true,
     "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
    }
@@ -1931,7 +1933,7 @@
    },
    "properties": {
     "id": "drop-079",
-    "name": "Castle R",
+    "name": "7 Mile - Castle Rock",
     "orig_name": "Castle R",
     "zone": "7 Mile",
     "depth_min_m": null,
@@ -1940,7 +1942,7 @@
     "guide": [
      "seven-mile"
     ],
-    "guide_match": "zone",
+    "guide_match": "name",
     "in_aoi": true,
     "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
    }
@@ -1956,7 +1958,7 @@
    },
    "properties": {
     "id": "drop-080",
-    "name": "Mushroom Rocks",
+    "name": "7 Mile - Mushroom Rocks",
     "orig_name": "Mushroom Rocks",
     "zone": "7 Mile",
     "depth_min_m": -22.0,
@@ -1981,7 +1983,7 @@
    },
    "properties": {
     "id": "drop-081",
-    "name": "8 Mile - 2",
+    "name": "8 Mile 2",
     "orig_name": "8 Mile - 2",
     "zone": "8 Mile",
     "depth_min_m": -19.0,
@@ -2052,7 +2054,7 @@
    },
    "properties": {
     "id": "drop-084",
-    "name": "8-Mile 3",
+    "name": "8 Mile 3",
     "orig_name": "8-Mile 3",
     "zone": "8 Mile",
     "depth_min_m": null,
@@ -2100,7 +2102,7 @@
    },
    "properties": {
     "id": "drop-086",
-    "name": "9 tree",
+    "name": "9 Mile - 9 tree",
     "orig_name": "9 tree",
     "zone": "9 Mile",
     "depth_min_m": null,
@@ -2125,7 +2127,7 @@
    },
    "properties": {
     "id": "drop-087",
-    "name": "Breaking Waters",
+    "name": "9 Mile - Breaking Waters",
     "orig_name": "Breaking Waters",
     "zone": "9 Mile",
     "depth_min_m": -16.0,
@@ -2134,7 +2136,7 @@
     "guide": [
      "nine-mile"
     ],
-    "guide_match": "zone",
+    "guide_match": "name",
     "in_aoi": true,
     "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
    }
@@ -2150,7 +2152,7 @@
    },
    "properties": {
     "id": "drop-088",
-    "name": "drop off",
+    "name": "9 Mile - Drop Off",
     "orig_name": "drop off",
     "zone": "9 Mile",
     "depth_min_m": -23.0,
@@ -2159,7 +2161,7 @@
     "guide": [
      "nine-mile"
     ],
-    "guide_match": "zone",
+    "guide_match": "name",
     "in_aoi": true,
     "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)"
    }
@@ -2175,7 +2177,7 @@
    },
    "properties": {
     "id": "drop-089",
-    "name": "tree",
+    "name": "9 Mile - Green Tree",
     "orig_name": "tree",
     "zone": "9 Mile",
     "depth_min_m": null,

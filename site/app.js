@@ -8,7 +8,7 @@
   var TILE_MINZOOM = 8, TILE_MAXZOOM = 15;
   // Bump whenever site/tiles or site/data are regenerated: browsers (and GitHub Pages) cache tiles,
   // so without a new query string returning visitors keep seeing the previous depth model.
-  var DATA_VERSION = '2026-11-30b';
+  var DATA_VERSION = '2026-12-02a';
   var FLAT_EXAG = 0.001;   // 2D terrain exaggeration (see set3D)
   var USER_SITES_KEY = 'sodwana-user-sites-v1';
   var OFFICIAL_ID = 'official';
@@ -476,7 +476,8 @@
     if (kind === 'drop') return 'drop:' + p.id;
     return 'site:' + String(p.name || '') + '@' + Number(c[0]).toFixed(5) + ',' + Number(c[1]).toFixed(5);
   }
-  function origName(rec) { return String(rec.f.properties.orig_name || rec.f.properties.name || ''); }
+  // the published name (data file); orig_name in drop_sites is the GPX name and is NOT what visitors see
+  function origName(rec) { return String(rec.f.properties.name || ''); }
   function displayName(key) {
     var rec = siteIndex[key]; if (!rec) return '';
     return nameEdits[key] != null ? nameEdits[key] : origName(rec);
@@ -513,8 +514,12 @@
   function matchGuide(name) {
     if (!reefGuide || !reefGuide.aliases) return [];
     var n = normName(name);
-    for (var i = 0; i < reefGuide.aliases.length; i++) {
-      try { if (new RegExp(reefGuide.aliases[i][0]).test(n)) return reefGuide.aliases[i][1]; } catch (e) {}
+    // also try without a leading "<N> Mile - " zone prefix ("2 Mile - Northern Chain"), as pipeline/12 does
+    var cands = [n, n.replace(/^(\d+|1 4) mile /, '')];
+    for (var c = 0; c < cands.length; c++) {
+      for (var i = 0; i < reefGuide.aliases.length; i++) {
+        try { if (new RegExp(reefGuide.aliases[i][0]).test(cands[c])) return reefGuide.aliases[i][1]; } catch (e) {}
+      }
     }
     return [];
   }
