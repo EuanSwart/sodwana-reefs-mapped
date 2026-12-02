@@ -645,3 +645,18 @@ Interrupt him only for: his GPS points CSV, GEE auth (if used), GitHub repo/Page
   from the GPX (by id). Drops draw above dive sites, so where both share a spot the drop wins the click.
   Verified headless (reports/screenshots/2026-11-30_drop_sites/): 0 console errors, 0 failed requests.
 - [session 2026-11-30T07:16Z] review pipeline output; append real discoveries here.
+- [session 2026-11-30T07:18Z] review pipeline output; append real discoveries here.
+- [session 2026-11-30T07:40Z] review pipeline output; append real discoveries here.
+- [session 2026-11-30T07:42Z] review pipeline output; append real discoveries here.
+- [session 2026-12-02T03:58Z] review pipeline output; append real discoveries here.
+- [2026-12-02] Drop-site names now come from Euan's own renamed list (Dive Site Editor export,
+  `data/reef_guide/drop_site_names_2026-07-25.geojson`, 81 pts at the GPX positions), applied by
+  script 12 `--names`: one-to-one match within 2 m, ties at a shared position go to the most similar
+  old name (difflib). 78/90 drops renamed ("2 Mile - Northern Chain" style); the 12 the editor had
+  dropped as duplicates keep their GPX name. Name priority: renamed-on-site (kept from existing
+  output) > `--names` list > GPX. Slate matching also tries the name with the "<N> Mile - " prefix
+  stripped (Python `strip_zone` + JS `matchGuide`), so "6 Mile - Snappers College" now gets the
+  Snappers College slate (Euan's name overrides my earlier skip). BUG FIXED: app.js `origName()`
+  returned `orig_name` (= the GPX name), so the site silently ignored the published names - it must
+  return `properties.name`; `orig_name` is provenance only. Known oddity kept as Euan named it:
+  GPX "Hot spots north" is labelled "2 Mile - Hotspot (South)".

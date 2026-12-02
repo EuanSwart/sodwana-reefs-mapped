@@ -20,7 +20,9 @@ booklet splits into two slates (e.g. "Stringer" = Little + Big Stringer) list bo
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
+import math
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -99,12 +101,49 @@ def norm(name: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+def strip_zone(n: str) -> str:
+    """Normalised name without a leading "<N> mile " zone prefix."""
+    return re.sub(r"^(\d+|1 4) mile ", "", n)
+
+
 def match(name: str) -> list[str]:
+    """Slate ids for a site name. Also tries the name without a leading "<N> Mile - " zone prefix,
+    so Euan's "2 Mile - Northern Chain" style names match like "Northern Chain"."""
     n = norm(name)
-    for pat, ids in ALIASES:
-        if re.search(pat, n):
-            return ids
+    for cand in (n, strip_zone(n)):
+        for pat, ids in ALIASES:
+            if re.search(pat, cand):
+                return ids
     return []
+
+
+def load_renames(path: Path, pts: list[tuple[float, float, str]], tol_m: float) -> dict[int, str]:
+    """Euan's renamed copy of the drop list (GeoJSON or GPX, EPSG:4326, same positions as the GPX).
+    One-to-one nearest match within tol_m metres; where several GPX drops share a position the new
+    name goes to the one whose old name is most similar. Returns {gpx index: new name}."""
+    if path.suffix.lower() == ".gpx":
+        r = ET.parse(path).getroot()
+        src = [(float(w.get("lat")), float(w.get("lon")), (w.findtext("g:name", default="", namespaces=NS) or "").strip())
+               for w in r.findall("g:wpt", NS)]
+    else:
+        src = [(f["geometry"]["coordinates"][1], f["geometry"]["coordinates"][0], str(f["properties"].get("name", "")).strip())
+               for f in json.loads(path.read_text(encoding="utf-8"))["features"]]
+    coslat = math.cos(math.radians(27.5))
+    pairs = []
+    for j, (la, lo, nm) in enumerate(src):
+        for i, (pla, plo, old) in enumerate(pts):
+            d = math.hypot((la - pla) * 111320, (lo - plo) * 111320 * coslat)
+            if d <= tol_m and nm:
+                sim = difflib.SequenceMatcher(None, strip_zone(norm(old)), strip_zone(norm(nm))).ratio()
+                pairs.append((round(d, 1), -sim, i, j))
+    out: dict[int, str] = {}
+    used: set[int] = set()
+    for _d, _sim, i, j in sorted(pairs):
+        if i in out or j in used:
+            continue
+        out[i] = re.sub(r"\s+", " ", src[j][2])
+        used.add(j)
+    return out
 
 
 def parse_desc(desc: str) -> dict:
@@ -144,6 +183,9 @@ def main() -> None:
     ap.add_argument("--aoi", type=Path, default=ROOT / "config/aoi.geojson")
     ap.add_argument("--params", type=Path, default=ROOT / "config/params.yaml", help="unused; pipeline convention")
     ap.add_argument("--out-sites", type=Path, default=ROOT / "site/data/drop_sites_4326.geojson")
+    ap.add_argument("--names", type=Path, default=ROOT / "data/reef_guide/drop_site_names_2026-07-25.geojson",
+                    help="Euan's renamed copy of the drop list (GeoJSON/GPX at the same positions); "
+                         "matched by position within 2 m. Pass a missing path to skip.")
     ap.add_argument("--out-guide", type=Path, default=ROOT / "site/data/reef_guide.json")
     a = ap.parse_args()
 
@@ -157,23 +199,28 @@ def main() -> None:
                 kept[q["id"]] = q["name"]
 
     root = ET.parse(a.gpx).getroot()
+    wpts = root.findall("g:wpt", NS)
+    renames = load_renames(a.names, [(float(w.get("lat")), float(w.get("lon")), w.findtext("g:name", default="", namespaces=NS) or "") for w in wpts], 2.0) if a.names.exists() else {}
     feats = []
-    for i, w in enumerate(root.findall("g:wpt", NS), 1):
+    for i, w in enumerate(wpts, 1):
         lat, lon = float(w.get("lat")), float(w.get("lon"))
         name = (w.findtext("g:name", default="", namespaces=NS) or "").strip()
         meta = parse_desc(w.findtext("g:desc", default="", namespaces=NS) or "")
         zone = meta.get("zone", "")
         dmin, dmax = depth_neg(meta.get("depth"))
-        guide = match(name) or ZONE_FALLBACK.get(zone, [])
+        # display name: renamed on the site (kept) > Euan's renamed list > GPX name
+        shown = kept.get(f"drop-{i:03d}") or renames.get(i - 1) or name
+        by_name = match(shown) or match(name)
+        guide = by_name or ZONE_FALLBACK.get(zone, [])
         notes = meta.get("notes") or ""
         notes = notes.replace("�", "'")
         feats.append({
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": [round(lon, 6), round(lat, 6)]},
             "properties": {
-                "id": f"drop-{i:03d}", "name": kept.get(f"drop-{i:03d}", name), "orig_name": name, "zone": zone,
+                "id": f"drop-{i:03d}", "name": shown, "orig_name": name, "zone": zone,
                 "depth_min_m": dmin, "depth_max_m": dmax, "notes": notes,
-                "guide": guide, "guide_match": ("name" if match(name) else ("zone" if guide else "none")),
+                "guide": guide, "guide_match": ("name" if by_name else ("zone" if guide else "none")),
                 "in_aoi": in_aoi(lon, lat, a.aoi),
                 "source": "Sodwana Reef Co-ordinates 2025-03-08 (official drop list, GPX export)",
             },
@@ -193,6 +240,7 @@ def main() -> None:
     a.out_guide.write_text(json.dumps(guide, ensure_ascii=False, indent=1), encoding="utf-8")
     n_match = sum(1 for f in feats if f["properties"]["guide"])
     print(f"{len(feats)} drop sites -> {a.out_sites} ({n_match} with a slate, {len(feats) - n_match} without)")
+    print(f"{len(renames)} names taken from {a.names.name}" if renames else "no renamed list applied")
     if kept:
         print(f"kept {len(kept)} renamed drop-site name(s) from the existing output")
     print(f"{len(guide['slates'])} slates -> {a.out_guide}")

@@ -1,0 +1,1296 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.683283,
+          -27.5347
+        ]
+      },
+      "properties": {
+        "name": "1/4 Mile ",
+        "desc": "1/4 Mile \u00b7 orig: 1/4-Mile \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.689067,
+          -27.527983,
+          -22.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Bikini",
+        "desc": "2 Bikini \u00b7 22 m",
+        "sym": "Waypoint",
+        "ele": -22.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.68925,
+          -27.5278
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Bikini",
+        "desc": "2 Bikini \u00b7 E",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.688433,
+          -27.528883
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Bikini 2",
+        "desc": "2 Bikini",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.688283,
+          -27.529517
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Bikini 3",
+        "desc": "2 Bikini \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.689867,
+          -27.527733
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Hopscotch (North)",
+        "desc": "2 Bikini \u00b7 orig: Hopscotch north \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.687017,
+          -27.53155
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Mellow Yellow (South)",
+        "desc": "2 Bikini \u00b7 orig: Mellow Yellow south \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.686,
+          -27.52665,
+          -14.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - 2 Buoy",
+        "desc": "2 Mile \u00b7 14 m",
+        "sym": "Waypoint",
+        "ele": -14.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.685917,
+          -27.52655
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - 2 Buoy (Block)",
+        "desc": "2 Mile \u00b7 orig: 2-Buoy block \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.686733,
+          -27.520933,
+          -14.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - 4 Buoy",
+        "desc": "2 Mile \u00b7 14 m",
+        "sym": "Waypoint",
+        "ele": -14.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.686917,
+          -27.52115
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - 4-Buoy (Block)",
+        "desc": "2 Mile \u00b7 orig: 4-Buoy block \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.684333,
+          -27.527483,
+          -16.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Antons (North)",
+        "desc": "2 Mile \u00b7 orig: Antons \u00b7 16 m",
+        "sym": "Waypoint",
+        "ele": -16.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.684483,
+          -27.527983,
+          -16.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Antons (Mid)",
+        "desc": "2 Mile \u00b7 orig: Anton's \u00b7 16 m",
+        "sym": "Waypoint",
+        "ele": -16.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.68465,
+          -27.528233,
+          -16.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Antons (South) ",
+        "desc": "2 Mile \u00b7 orig: Antons S tip \u00b7 16 m",
+        "sym": "Waypoint",
+        "ele": -16.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.686217,
+          -27.52255,
+          -14.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Arches",
+        "desc": "2 Mile \u00b7 14 m",
+        "sym": "Waypoint",
+        "ele": -14.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.685583,
+          -27.520283
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Ash 1",
+        "desc": "2 Mile \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.69055,
+          -27.517517
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Catt (North)",
+        "desc": "2 Mile \u00b7 orig: Catt N \u00b7 E",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.6903,
+          -27.5175,
+          -18.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Catt Reef",
+        "desc": "2 Mile \u00b7 18 m",
+        "sym": "Waypoint",
+        "ele": -18.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.685283,
+          -27.526283,
+          -14.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Caves",
+        "desc": "2 Mile \u00b7 14 m",
+        "sym": "Waypoint",
+        "ele": -14.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.685333,
+          -27.5252
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Caves & Overhangs (North)",
+        "desc": "2 Mile \u00b7 orig: Caves \u00b7 E",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.686933,
+          -27.527117,
+          -14.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Northern Chain",
+        "desc": "2 Mile \u00b7 orig: Chain \u00b7 14 m",
+        "sym": "Waypoint",
+        "ele": -14.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.68615,
+          -27.526033
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Chain (Pieter)",
+        "desc": "2 Mile \u00b7 orig: Chain Pieter",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.6858,
+          -27.524,
+          -14.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Coral Gardens",
+        "desc": "2 Mile \u00b7 14 m",
+        "sym": "Waypoint",
+        "ele": -14.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.687717,
+          -27.5214
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Grand Central",
+        "desc": "2 Mile \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.693667,
+          -27.520067
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Grave",
+        "desc": "2 Mile \u00b7 E",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.695317,
+          -27.510917
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Hotspot (South)",
+        "desc": "2 Mile \u00b7 orig: Hot spots north \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.695567,
+          -27.511267
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Hotspot 2",
+        "desc": "2 Mile \u00b7 orig: Hot Spots south \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.6959,
+          -27.510817,
+          -30.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Hotspot",
+        "desc": "2 Mile \u00b7 orig: Hotspots \u00b7 ledge \u00b7 30 m",
+        "sym": "Waypoint",
+        "ele": -30.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.686317,
+          -27.519117
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Pinnacles (Block)",
+        "desc": "2 Mile \u00b7 orig: Pinnacles block \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.686317,
+          -27.51985
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Pinnacles (South)",
+        "desc": "2 Mile \u00b7 orig: Pinnacles south \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.685917,
+          -27.528783,
+          -18.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Southern Chain",
+        "desc": "2 Mile \u00b7 orig: S - Chain \u00b7 18 m",
+        "sym": "Waypoint",
+        "ele": -18.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.68995,
+          -27.517733
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Simon's Cave",
+        "desc": "2 Mile",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.691083,
+          -27.516783
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Tiles 1",
+        "desc": "2 Mile",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.68805,
+          -27.517983
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Waynes World",
+        "desc": "2 Mile \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.688517,
+          -27.518183,
+          -14.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Wayne's World",
+        "desc": "2 Mile \u00b7 14 m",
+        "sym": "Waypoint",
+        "ele": -14.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.685083,
+          -27.528333,
+          -16.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Zambi Alley",
+        "desc": "2 Mile \u00b7 16 m",
+        "sym": "Waypoint",
+        "ele": -16.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.695667,
+          -27.519817,
+          -35.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Deep Sponge",
+        "desc": "2 Outside \u00b7 C \u00b7 35 m",
+        "sym": "Waypoint",
+        "ele": -35.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.693567,
+          -27.52025,
+          -30.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Deep Sponge  (Tombstone)",
+        "desc": "2 Outside \u00b7 orig: Deep Sponge / Tombstone \u00b7 30 m",
+        "sym": "Waypoint",
+        "ele": -30.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.690833,
+          -27.51605,
+          -30.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Deep Sponge 2",
+        "desc": "2 Outside \u00b7 30 m",
+        "sym": "Waypoint",
+        "ele": -30.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.688217,
+          -27.519817,
+          -35.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Sponge",
+        "desc": "2 Outside \u00b7 nice bommie \u00b7 35 m",
+        "sym": "Waypoint",
+        "ele": -35.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.69205,
+          -27.519083,
+          -19.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Sponge 2",
+        "desc": "2 Outside \u00b7 orig: Sponge \u00b7 C \u00b7 19 m",
+        "sym": "Waypoint",
+        "ele": -19.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.691667,
+          -27.527667,
+          -30.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Roonies",
+        "desc": "2 Roonies \u00b7 30 m",
+        "sym": "Waypoint",
+        "ele": -30.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.691783,
+          -27.527567
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Roonies (North)",
+        "desc": "2 Roonies \u00b7 orig: Roonies north \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.682917,
+          -27.52955,
+          -14.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Stringer",
+        "desc": "2 Stringer \u00b7 14 m",
+        "sym": "Waypoint",
+        "ele": -14.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.6828,
+          -27.529733,
+          -14.0
+        ]
+      },
+      "properties": {
+        "name": "2 Mile - Stringer",
+        "desc": "2 Stringer \u00b7 14 m",
+        "sym": "Waypoint",
+        "ele": -14.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.688217,
+          -27.4992,
+          -23.0
+        ]
+      },
+      "properties": {
+        "name": "3 Mile - 3 mile",
+        "desc": "3 Mile \u00b7 23 m",
+        "sym": "Waypoint",
+        "ele": -23.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.688217,
+          -27.4992
+        ]
+      },
+      "properties": {
+        "name": "3 Mile - 3 Mile",
+        "desc": "3 Mile \u00b7 orig: 3 mile \u00b7 E",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.693767,
+          -27.501667
+        ]
+      },
+      "properties": {
+        "name": "3 Mile - Pin",
+        "desc": "3 Mile",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.703333,
+          -27.493333,
+          -38.0
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Canyon Wall",
+        "desc": "5 Canyon \u00b7 drift dive \u00b7 38-46 m",
+        "sym": "Waypoint",
+        "ele": -38.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.6924,
+          -27.488917,
+          -21.0
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Fusilier",
+        "desc": "5 Fusilier \u00b7 21 m",
+        "sym": "Waypoint",
+        "ele": -21.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.7032,
+          -27.495017
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - 5 Pin",
+        "desc": "5 Mile \u00b7 orig: 5 pin \u00b7 E",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.70225,
+          -27.492183
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Cabbage",
+        "desc": "5 Mile \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.703,
+          -27.49255
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Gotham",
+        "desc": "5 Mile \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.69935,
+          -27.496833
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Lettuce",
+        "desc": "5 Mile \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.7017,
+          -27.49405
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Pachycerus",
+        "desc": "5 Mile \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.69325,
+          -27.491917,
+          -22.0
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Pothole",
+        "desc": "5 Mile \u00b7 22 m",
+        "sym": "Waypoint",
+        "ele": -22.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.693067,
+          -27.491733
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Pothole (North)",
+        "desc": "5 Mile \u00b7 orig: Pothole \u00b7 E",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.68975,
+          -27.48815,
+          -19.0
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Ribbon",
+        "desc": "5 Mile \u00b7 19 m",
+        "sym": "Waypoint",
+        "ele": -19.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.688867,
+          -27.48885,
+          -19.0
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Ribbon",
+        "desc": "5 Mile \u00b7 19 m",
+        "sym": "Waypoint",
+        "ele": -19.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.689517,
+          -27.489783,
+          -19.0
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Ribbon",
+        "desc": "5 Mile \u00b7 19 m",
+        "sym": "Waypoint",
+        "ele": -19.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.689667,
+          -27.48875
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Ribbon",
+        "desc": "5 Mile \u00b7 E",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.689733,
+          -27.48885,
+          -19.0
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Ribbon (North)",
+        "desc": "5 Mile \u00b7 orig: Ribbon North \u00b7 19 m",
+        "sym": "Waypoint",
+        "ele": -19.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.689283,
+          -27.49015
+        ]
+      },
+      "properties": {
+        "name": "5 Mile - Ribbon (South)",
+        "desc": "5 Mile \u00b7 orig: Ribbon south \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.708083,
+          -27.462067
+        ]
+      },
+      "properties": {
+        "name": "6 Mile - Snappers College",
+        "desc": "6 Mile \u00b7 orig: Snapper \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.711017,
+          -27.452867,
+          -22.0
+        ]
+      },
+      "properties": {
+        "name": "7 Mile - South",
+        "desc": "7 Mile \u00b7 orig: 7 mile South \u00b7 22 m",
+        "sym": "Waypoint",
+        "ele": -22.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.71215,
+          -27.451167
+        ]
+      },
+      "properties": {
+        "name": "7 Mile - North",
+        "desc": "7 Mile \u00b7 orig: 7-Mile north \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.712017,
+          -27.45115
+        ]
+      },
+      "properties": {
+        "name": "7 Mile - Northern Wall",
+        "desc": "7 Mile \u00b7 orig: 7-Mile northern \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.71165,
+          -27.450533,
+          -20.0
+        ]
+      },
+      "properties": {
+        "name": "7 Mile - Amphitheatre",
+        "desc": "7 Mile \u00b7 20 m",
+        "sym": "Waypoint",
+        "ele": -20.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.711,
+          -27.452683
+        ]
+      },
+      "properties": {
+        "name": "7 Mile - Castle Rock",
+        "desc": "7 Mile \u00b7 orig: Castle R \u00b7 E",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.711267,
+          -27.453,
+          -22.0
+        ]
+      },
+      "properties": {
+        "name": "7 Mile - Mushroom Rocks",
+        "desc": "7 Mile \u00b7 22 m",
+        "sym": "Waypoint",
+        "ele": -22.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.713317,
+          -27.445517,
+          -19.0
+        ]
+      },
+      "properties": {
+        "name": "8 Mile - 8 mile",
+        "desc": "8 Mile \u00b7 19 m",
+        "sym": "Waypoint",
+        "ele": -19.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.713917,
+          -27.441817
+        ]
+      },
+      "properties": {
+        "name": "8 Mile - 8 mile",
+        "desc": "8 Mile \u00b7 E",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.713317,
+          -27.445517
+        ]
+      },
+      "properties": {
+        "name": "8 Mile 2",
+        "desc": "8 Mile \u00b7 orig: 8-Mile 2 \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.713917,
+          -27.441817
+        ]
+      },
+      "properties": {
+        "name": "8 Mile 3",
+        "desc": "8 Mile \u00b7 orig: 8-Mile 3 \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.713917,
+          -27.443
+        ]
+      },
+      "properties": {
+        "name": "8 Mile - Ramseys",
+        "desc": "8 Mile \u00b7 orig: Ramsey \u00b7 \u2702",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.72815,
+          -27.413483
+        ]
+      },
+      "properties": {
+        "name": "9 Mile - 9 tree",
+        "desc": "9 Mile \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.727883,
+          -27.41345
+        ]
+      },
+      "properties": {
+        "name": "9 Mile - Green Tree",
+        "desc": "9 Mile \u00b7 orig: 9-Mile green tree \u00b7 C",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.723383,
+          -27.418933,
+          -16.0
+        ]
+      },
+      "properties": {
+        "name": "9 Mile - Breaking Waters",
+        "desc": "9 Mile \u00b7 16 m",
+        "sym": "Waypoint",
+        "ele": -16.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.725,
+          -27.420267,
+          -23.0
+        ]
+      },
+      "properties": {
+        "name": "9 Mile - Drop Off",
+        "desc": "9 Mile \u00b7 orig: drop off \u00b7 23 m",
+        "sym": "Waypoint",
+        "ele": -23.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.728217,
+          -27.4135
+        ]
+      },
+      "properties": {
+        "name": "9 Mile - Green Tree",
+        "desc": "9 Mile \u00b7 orig: tree \u00b7 E",
+        "sym": "Waypoint"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.6714,
+          -27.610233,
+          -64.0
+        ]
+      },
+      "properties": {
+        "name": "Diepgat South",
+        "desc": "South \u00b7 orig: Diepgat South \u00b7 fishing \u00b7 64 m",
+        "sym": "Waypoint",
+        "ele": -64.0
+      }
+    }
+  ]
+}
